@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-  <style>
-    svg { stroke: #245da8; }
-    @media (prefers-color-scheme: dark) { svg { stroke: #8ab4ff; } }
-  </style>
-  <path d="M10 18v-7" />
-  <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" />
-  <path d="M14 18v-7" />
-  <path d="M18 18v-7" />
-  <path d="M3 22h18" />
-  <path d="M6 18v-7" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Portfolio Arena</title><defs><linearGradient id="g" x1="3" y1="3" x2="29" y2="29" gradientUnits="userSpaceOnUse"><stop class="g-a"/><stop class="g-b" offset="1"/></linearGradient></defs><style>.g-a{stop-color:#508ddf}.g-b{stop-color:#6c56b2}@media (prefers-color-scheme:dark){.g-a{stop-color:#a4cafe}.g-b{stop-color:#a08eeb}}</style><g stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"><path d="M16 3L29 10H3Z" fill="url(#g)"/><path fill-rule="evenodd" d="M3 13h26v16h-26ZM9.66667 13h3v13h-3ZM19.3333 13h3v13h-3Z" fill="url(#g)"/></g></svg>
