@@ -410,8 +410,8 @@ an in-memory HTTP transport, so nothing hits the network.
   OpenCode, and Antigravity CLIs. Codex and OpenCode npm packages are refreshed together to retain
   both executables. Installer failures fail the build; container startup uses the installed binaries
   without downloading updates. Rebuild without cache to pick up subsequent CLI releases.
-  The runtime image adds `bubblewrap` for Linux sandboxing; Railpack's build image provides `curl` for
-  the Muse and Antigravity installers.
+  The runtime image adds `bubblewrap` for Linux sandboxing and `curl` for Coolify's health check;
+  Railpack's build image provides `curl` for the Muse and Antigravity installers.
 - When replacing the former two-application setup, stop the old standalone evaluator before
   deploying this version so both schedulers cannot create work during the cutover.
 
