@@ -3,7 +3,7 @@
 A self-hosted web app that runs a long-term experiment: **can LLM stock-selection strategies
 produce repeatable alpha in all-long or all-short portfolios?**
 
-Portfolio Arena includes website-controlled Codex, Muse Code, OpenCode, and Antigravity evaluators. One Nixpacks deployment
+Portfolio Arena includes website-controlled Codex, Muse Code, OpenCode, and Antigravity evaluators. One Railpack deployment
 starts the web app, scheduler, and evaluator workers together. The admin panel defines models and their
 harness-specific capabilities, combines them into reusable Agents, and controls weekdays,
 concurrency, immediate runs, cancellation, retries, and history. Manual submissions and authenticated
@@ -382,7 +382,7 @@ an in-memory HTTP transport, so nothing hits the network.
 
 ## Coolify Deployment
 
-- Create one application from `kaufmann-dev/portfolio-arena` with Build Pack `Nixpacks` and Base
+- Create one application from `kaufmann-dev/portfolio-arena` with Build Pack `Railpack` and Base
   Directory `/`.
 - Attach a PostgreSQL resource, configure a public domain, and set the health-check path to
   `/api/health`.
@@ -403,13 +403,15 @@ an in-memory HTTP transport, so nothing hits the network.
   from `agy --gemini_dir=/var/lib/agy models`, or a native base ID with a separate agent effort.
 - Set the required variables below. Coolify injects `PORT`; no custom start command or Dockerfile is
   needed.
-- Deploy. The tracked `nixpacks.toml` builds the SPA and starts one supervisor that runs migrations,
+- Deploy. The tracked `railpack.json` adds Node 24 to Railpack's Python plan, builds the SPA, puts
+  `node_modules/.bin` on `PATH`, and starts one supervisor that runs migrations,
   FastAPI, the scheduler, and the evaluator worker automatically.
 - Image builds run `npm run update:harnesses` to install the latest stable Codex, Muse Code,
   OpenCode, and Antigravity CLIs. Codex and OpenCode npm packages are refreshed together to retain
   both executables. Installer failures fail the build; container startup uses the installed binaries
   without downloading updates. Rebuild without cache to pick up subsequent CLI releases.
-  The image includes `bubblewrap` for Linux sandboxing and `curl` for the Muse and Antigravity installers.
+  The runtime image adds `bubblewrap` for Linux sandboxing; Railpack's build image provides `curl` for
+  the Muse and Antigravity installers.
 - When replacing the former two-application setup, stop the old standalone evaluator before
   deploying this version so both schedulers cannot create work during the cutover.
 

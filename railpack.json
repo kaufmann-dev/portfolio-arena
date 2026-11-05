@@ -1,0 +1,20 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "packages": {
+    "node": "24"
+  },
+  "steps": {
+    "build": {
+      "commands": [
+        "...",
+        "npm run update:harnesses",
+        "cd frontend && npm ci && npm run build"
+      ]
+    }
+  },
+  "deploy": {
+    "startCommand": "cd backend && exec python -m app.production",
+    "aptPackages": ["...", "bubblewrap"],
+    "paths": ["...", "/app/node_modules/.bin"]
+  }
+}
