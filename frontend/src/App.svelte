@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronDown, Landmark, LogOut, Menu, Moon, Settings, Sun, UserRound, X } from "@lucide/svelte";
+  import { ChevronDown, LogOut, Menu, Moon, Settings, Sun, UserRound, X } from "@lucide/svelte";
   import { Dialog, DropdownMenu, Tooltip } from "bits-ui";
   import { onMount } from "svelte";
 
@@ -92,7 +92,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <a href={versionHref("/")} class="brand" onclick={(event) => link(event, "/")}>
-          <span class="brand-mark" aria-hidden="true"><Landmark size={19} strokeWidth={1.8} /></span>
+          <img class="brand-mark" src="/favicon.svg" alt="" width="20" height="20" />
           <span class="brand-name">Portfolio Arena</span>
         </a>
 
