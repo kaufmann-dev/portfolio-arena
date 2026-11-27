@@ -18,7 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -664,21 +664,95 @@ class EvaluatorInstance(Base):
     )
 
 
-class ApiKey(Base):
-    """A named credential for the MCP server. The raw key is shown once at
-    creation and stored only as a SHA-256 hash; revoked keys are kept for audit."""
+class OAuthClient(Base):
+    """An MCP client registered through OAuth Dynamic Client Registration. ``client_info``
+    holds the SDK's ``OAuthClientInformationFull`` exactly as registered."""
 
-    __tablename__ = "api_keys"
+    __tablename__ = "oauth_clients"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(Text, nullable=False)
-    key_hash: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
-    prefix: Mapped[str] = mapped_column(Text, nullable=False)  # first chars, for display
+    client_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    client_info: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class OAuthConsent(Base):
+    """A signed-in user's approval of an MCP client and the scopes it was granted."""
+
+    __tablename__ = "oauth_consents"
+
+    subject: Mapped[str] = mapped_column(Text, primary_key=True)
+    client_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("oauth_clients.client_id", ondelete="CASCADE"), primary_key=True
+    )
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class OAuthAuthorizationCode(Base):
+    """A single-use authorization code, stored only as a SHA-256 hash."""
+
+    __tablename__ = "oauth_authorization_codes"
+    __table_args__ = (Index("idx_oauth_authorization_codes_grant", "subject", "client_id"),)
+
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("oauth_clients.client_id", ondelete="CASCADE"), nullable=False
+    )
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    code_challenge: Mapped[str] = mapped_column(Text, nullable=False)
+    redirect_uri: Mapped[str] = mapped_column(Text, nullable=False)
+    redirect_uri_provided_explicitly: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    resource: Mapped[str] = mapped_column(Text, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class OAuthRefreshToken(Base):
+    """A rotating refresh token, stored only as a SHA-256 hash."""
+
+    __tablename__ = "oauth_refresh_tokens"
+    __table_args__ = (
+        Index("idx_oauth_refresh_tokens_grant", "subject", "client_id"),
+        Index("idx_oauth_refresh_tokens_expires_at", "expires_at"),
+    )
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("oauth_clients.client_id", ondelete="CASCADE"), nullable=False
+    )
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    resource: Mapped[str] = mapped_column(Text, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class OAuthAccessToken(Base):
+    """A short-lived opaque access token for the MCP resource, stored only as a SHA-256 hash."""
+
+    __tablename__ = "oauth_access_tokens"
+    __table_args__ = (
+        Index("idx_oauth_access_tokens_grant", "subject", "client_id"),
+        Index("idx_oauth_access_tokens_expires_at", "expires_at"),
+    )
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("oauth_clients.client_id", ondelete="CASCADE"), nullable=False
+    )
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    resource: Mapped[str] = mapped_column(Text, nullable=False)
+    refresh_token_hash: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("oauth_refresh_tokens.token_hash", ondelete="CASCADE"), nullable=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class PriceCache(Base):

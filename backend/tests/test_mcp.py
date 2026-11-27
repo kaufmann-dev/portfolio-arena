@@ -1,6 +1,14 @@
-"""MCP server: API-key gate and tool round-trips over the mounted /mcp endpoint."""
+"""MCP server: OAuth bearer gate, scope enforcement, and tool round-trips over /mcp."""
 
 import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import update
+
+from app.mcp_server.scopes import INTERNAL_TOOLS, MCP_SCOPES, TOOL_SCOPES
+
+from .conftest import PUBLIC_URL, issue_access_token, register_oauth_client
 
 MCP_URL = "/mcp/"
 
@@ -27,19 +35,95 @@ class TestMcpAuth:
             headers["Authorization"] = f"Bearer {token}"
         return headers
 
-    def test_missing_key_rejected(self, client):
-        assert _rpc(client, self._headers(None), "tools/list").status_code == 401
+    def test_missing_token_gets_resource_metadata_challenge(self, client):
+        response = _rpc(client, self._headers(None), "tools/list")
+        assert response.status_code == 401
+        challenge = response.headers["www-authenticate"]
+        assert challenge.startswith("Bearer ")
+        assert f'resource_metadata="{PUBLIC_URL}/.well-known/oauth-protected-resource/mcp"' in challenge
+        assert "offline_access" in challenge
+        assert "location" not in response.headers
 
-    def test_bad_key_rejected(self, client):
-        assert _rpc(client, self._headers("arena_not-a-real-key"), "tools/list").status_code == 401
+    def test_invalid_token_rejected(self, client):
+        response = _rpc(client, self._headers("not-a-real-token"), "tools/list")
+        assert response.status_code == 401
+        assert 'error="invalid_token"' in response.headers["www-authenticate"]
 
-    def test_revoked_key_rejected(self, client, admin_headers):
-        created = client.post("/api/keys", json={"name": "rev"}, headers=admin_headers).json()
-        client.delete(f"/api/keys/{created['id']}", headers=admin_headers)
-        assert _rpc(client, self._headers(created["key"]), "tools/list").status_code == 401
+    def test_expired_token_rejected(self, client, oauth_token):
+        from app.db import session_factory
+        from app.models import OAuthAccessToken
+
+        with session_factory()() as session:
+            session.execute(
+                update(OAuthAccessToken).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+            )
+            session.commit()
+        assert _rpc(client, self._headers(oauth_token.access_token), "tools/list").status_code == 401
+
+    def test_token_for_another_resource_rejected(self, client, oauth_token):
+        from app.db import session_factory
+        from app.models import OAuthAccessToken
+
+        with session_factory()() as session:
+            session.execute(update(OAuthAccessToken).values(resource="https://other.test/mcp"))
+            session.commit()
+        assert _rpc(client, self._headers(oauth_token.access_token), "tools/list").status_code == 401
+
+    def test_refresh_token_is_not_an_access_token(self, client, oauth_token):
+        assert _rpc(client, self._headers(oauth_token.refresh_token), "tools/list").status_code == 401
+
+    def test_get_and_delete_are_not_allowed(self, client, mcp_headers):
+        for method in ("GET", "DELETE"):
+            response = client.request(method, "/mcp", headers=mcp_headers)
+            assert response.status_code == 405
+            assert response.headers["allow"] == "POST"
+
+    @pytest.mark.parametrize("scope", sorted(MCP_SCOPES))
+    def test_tools_list_shows_only_tools_permitted_by_scope(self, client, scope):
+        register_oauth_client()
+        token = issue_access_token([scope]).access_token
+        response = _rpc(client, self._headers(token), "tools/list")
+        assert response.status_code == 200, response.text
+        listed = {tool["name"] for tool in response.json()["result"]["tools"]}
+        assert listed == {name for name, tool_scope in TOOL_SCOPES.items() if tool_scope == scope}
+
+    def test_call_without_scope_gets_insufficient_scope_challenge(self, client):
+        register_oauth_client()
+        token = issue_access_token(["arena:read"]).access_token
+        allowed = _rpc(client, self._headers(token), "tools/call", {"name": "list_versions", "arguments": {}})
+        assert allowed.status_code == 200
+
+        blocked = _rpc(
+            client, self._headers(token), "tools/call", {"name": "create_agent", "arguments": {"name": "x"}}
+        )
+        assert blocked.status_code == 403
+        challenge = blocked.headers["www-authenticate"]
+        assert 'error="insufficient_scope"' in challenge
+        assert 'scope="arena:configure"' in challenge
+
+    def test_every_call_in_a_batch_is_scope_checked(self, client):
+        register_oauth_client()
+        token = issue_access_token(["arena:read"]).access_token
+        batch = [
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_versions"}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "run_evaluations"}},
+        ]
+        response = client.post(MCP_URL, json=batch, headers=self._headers(token))
+        assert response.status_code == 403
+        assert 'scope="evaluator:manage"' in response.headers["www-authenticate"]
+
+    def test_tool_registry_and_scope_map_agree(self, client, mcp_headers):
+        response = _rpc(client, mcp_headers, "tools/list")
+        tools = {tool["name"]: tool for tool in response.json()["result"]["tools"]}
+        assert set(tools) == set(TOOL_SCOPES)
+        assert tools["list_versions"]["annotations"]["readOnlyHint"] is True
+        assert tools["delete_portfolio"]["annotations"]["destructiveHint"] is True
+        assert tools["create_agent"]["annotations"]["idempotentHint"] is False
 
     def test_internal_worker_token_can_only_call_read_tools(self, client):
         headers = self._headers("test-internal-worker-token")
+        listed = _rpc(client, headers, "tools/list")
+        assert {tool["name"] for tool in listed.json()["result"]["tools"]} == set(INTERNAL_TOOLS)
         allowed = _rpc(
             client,
             headers,
@@ -48,29 +132,13 @@ class TestMcpAuth:
         )
         assert allowed.status_code == 200
 
-        blocked = _rpc(
-            client,
-            headers,
-            "tools/call",
-            {"name": "create_agent", "arguments": {"name": "not allowed"}},
-        )
-        assert blocked.status_code == 403
-
-        hidden_history = _rpc(
-            client,
-            headers,
-            "tools/call",
-            {"name": "list_evaluation_runs", "arguments": {}},
-        )
-        assert hidden_history.status_code == 403
-
-        inventory = _rpc(
-            client,
-            headers,
-            "tools/call",
-            {"name": "list_portfolios", "arguments": {}},
-        )
-        assert inventory.status_code == 403
+        for name, arguments in (
+            ("create_agent", {"name": "not allowed"}),
+            ("list_evaluation_runs", {}),
+            ("list_portfolios", {}),
+        ):
+            blocked = _rpc(client, headers, "tools/call", {"name": name, "arguments": arguments})
+            assert blocked.status_code == 403
 
 
 class TestMcpTools:
@@ -667,6 +735,17 @@ def test_execution_prompt_preview_is_admin_only_and_rejects_missing_portfolio(cl
     assert "Portfolio not found" in response.json()["result"]["content"][0]["text"]
 
 
+def test_direct_tool_call_without_permitting_token_is_refused():
+    import asyncio
+
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    from app.mcp_server.server import mcp
+
+    with pytest.raises(ToolError):
+        asyncio.run(mcp.call_tool("list_versions", {}))
+
+
 def test_registered_database_tool_does_not_block_event_loop(sample_portfolio, monkeypatch):
     import asyncio
     import threading
@@ -685,7 +764,14 @@ def test_registered_database_tool_does_not_block_event_loop(sample_portfolio, mo
 
     monkeypatch.setattr(tools, "_resolve_portfolio", blocking_lookup)
 
+    from mcp.server.auth.middleware.auth_context import auth_context_var
+    from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
+    from mcp.server.auth.provider import AccessToken
+
     async def exercise():
+        auth_context_var.set(
+            AuthenticatedUser(AccessToken(token="t", client_id="test-client", scopes=["arena:read"]))
+        )
         task = asyncio.create_task(
             mcp.call_tool("get_portfolio", {"slug_or_id": str(sample_portfolio["id"])})
         )

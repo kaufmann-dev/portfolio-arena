@@ -281,6 +281,35 @@ def test_callback_creates_admin_session_for_any_provider_admitted_identity(clien
     assert not hasattr(rows[0], "refresh_token")
 
 
+@pytest.mark.parametrize(
+    ("requested", "expected"),
+    [
+        ("/oauth/consent?request=abc", "/oauth/consent?request=abc"),
+        ("https://attacker.test/", "/"),
+        ("//attacker.test/", "/"),
+        ("/\\attacker.test/", "/"),
+        ("/api/auth/logout", "/"),
+        (None, "/"),
+    ],
+)
+def test_callback_returns_only_to_same_origin_paths(client, monkeypatch, requested, expected):
+    from app.oidc import get_oidc_client
+
+    oidc = get_oidc_client()
+    oidc.server_metadata.update(_metadata(), _loaded_at=0)
+    params = {"return_to": requested} if requested else {}
+    assert client.get("/api/auth/login", params=params, follow_redirects=False).status_code == 302
+
+    fake = CallbackOidcClient(
+        {"id_token": "retained-id-token", "userinfo": {"sub": "subject", "email": "a@test.local"}}
+    )
+    monkeypatch.setattr("app.api.auth.get_oidc_client", lambda: fake)
+    response = client.get("/api/auth/callback?code=code&state=state", follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == f"{PUBLIC_URL}{expected}"
+
+
 def test_callback_rejects_invalid_identity(client, monkeypatch):
     fake = CallbackOidcClient({"id_token": "token", "userinfo": {}})
     monkeypatch.setattr("app.api.auth.get_oidc_client", lambda: fake)
@@ -310,8 +339,8 @@ def test_normal_authenticated_api_requests_do_not_slide_idle_timeout(client, adm
     _set_last_seen(admin_headers, earlier)
 
     assert client.get("/api/auth/me", headers=admin_headers).status_code == 200
-    assert client.get("/api/keys", headers=admin_headers).status_code == 200
-    assert client.post("/api/keys", headers=admin_headers, json={"name": "passive-check"}).status_code == 201
+    assert client.get("/api/oauth/apps", headers=admin_headers).status_code == 200
+    assert client.delete("/api/oauth/apps/passive-check", headers=admin_headers).status_code == 404
     assert _last_seen(admin_headers) == earlier
 
 
@@ -402,7 +431,7 @@ def test_idle_timeout_requires_login_and_deletes_id_token(client, admin_headers)
         auth_session.last_seen_at = datetime.now(UTC) - timedelta(seconds=SESSION_IDLE_SECONDS + 1)
         session.commit()
 
-    assert client.get("/api/keys", headers=admin_headers).status_code == 401
+    assert client.get("/api/oauth/apps", headers=admin_headers).status_code == 401
     with session_factory()() as session:
         assert session.get(AuthSession, token_hash) is None
 
@@ -417,7 +446,7 @@ def test_absolute_timeout_requires_login(client, admin_headers):
         auth_session.absolute_expires_at = datetime.now(UTC) - timedelta(seconds=1)
         session.commit()
 
-    assert client.get("/api/keys", headers=admin_headers).status_code == 401
+    assert client.get("/api/oauth/apps", headers=admin_headers).status_code == 401
     with session_factory()() as session:
         assert session.get(AuthSession, token_hash) is None
 

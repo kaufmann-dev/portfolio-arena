@@ -6,6 +6,7 @@
   import { apiFetch } from "./lib/api/client";
   import About from "./lib/pages/About.svelte";
   import Admin from "./lib/pages/Admin.svelte";
+  import Consent from "./lib/pages/Consent.svelte";
   import AgentDetail from "./lib/pages/AgentDetail.svelte";
   import Leaderboard from "./lib/pages/Leaderboard.svelte";
   import NotFound from "./lib/pages/NotFound.svelte";
@@ -41,6 +42,8 @@
         return "Admin";
       case "about":
         return "About";
+      case "consent":
+        return "Authorize app";
       case "notFound":
         return "Page not found";
     }
@@ -261,6 +264,8 @@
           <Admin />
         {:else if router.route.name === "about"}
           <About />
+        {:else if router.route.name === "consent"}
+          <Consent />
         {:else}
           <NotFound />
         {/if}

@@ -5,6 +5,7 @@ export type Route =
   | { name: "agent"; params: { slug: string } }
   | { name: "admin"; params: Record<string, never> }
   | { name: "about"; params: Record<string, never> }
+  | { name: "consent"; params: Record<string, never> }
   | { name: "notFound"; params: Record<string, never> };
 
 function decodePart(value: string): string {
@@ -34,6 +35,9 @@ export function parsePath(pathname: string): Route {
   }
   if (parts[0] === "admin" && parts.length === 1) {
     return { name: "admin", params: {} };
+  }
+  if (parts[0] === "oauth" && parts[1] === "consent") {
+    return { name: "consent", params: {} };
   }
   if (parts[0] === "about" && parts.length === 1) {
     return { name: "about", params: {} };

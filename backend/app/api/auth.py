@@ -29,9 +29,21 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth")
 
 
+RETURN_TO_SESSION_KEY = "return_to"
+
+
+def safe_return_to(value: str | None) -> str:
+    """Accept only same-origin paths, so a login link cannot redirect elsewhere."""
+    if not value or not value.startswith("/") or value.startswith(("//", "/\\")) or value.startswith("/api/"):
+        return "/"
+    return value
+
+
 @router.get("/login")
-async def login(request: Request):
-    return await get_oidc_client().authorize_redirect(request, callback_url())
+async def login(request: Request, return_to: str | None = None):
+    response = await get_oidc_client().authorize_redirect(request, callback_url())
+    request.session[RETURN_TO_SESSION_KEY] = safe_return_to(return_to)
+    return response
 
 
 @router.get("/callback")
@@ -74,8 +86,9 @@ async def callback(request: Request, session: Session = Depends(get_session)):
         id_token=id_token,
         replace_token=request.cookies.get(APP_SESSION_COOKIE),
     )
+    return_to = safe_return_to(request.session.get(RETURN_TO_SESSION_KEY))
     request.session.clear()
-    response = RedirectResponse(f"{get_settings().public_url}/", status_code=303)
+    response = RedirectResponse(f"{get_settings().public_url}{return_to}", status_code=303)
     set_session_cookie(response, raw_token)
     return response
 

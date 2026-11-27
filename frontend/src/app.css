@@ -587,6 +587,8 @@ fieldset {
 }
 
 .table-scroll {
+  /* Contains absolutely positioned visually-hidden labels so they cannot widen the page. */
+  position: relative;
   width: 100%;
   overflow-x: auto;
   background: var(--bg-surface);

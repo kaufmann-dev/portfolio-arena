@@ -135,7 +135,7 @@ def clean_db(client):
                 "agents, prompts, arena_versions, portfolios, allocations, "
                 "positions, signals, signal_positions, evaluation_runs, evaluator_settings, "
                 "portfolio_evaluator_configs, "
-                "evaluator_instances, price_cache, api_keys RESTART IDENTITY CASCADE"
+                "evaluator_instances, price_cache, oauth_clients RESTART IDENTITY CASCADE"
             )
         )
         session.commit()
@@ -317,7 +317,7 @@ def admin_headers(client) -> dict:
     with session_factory()() as session:
         raw_token = create_auth_session(
             session,
-            subject="oidc-admin-subject",
+            subject=ADMIN_SUBJECT,
             display_name="admin@test.local",
             id_token="test-id-token",
         )
@@ -327,17 +327,48 @@ def admin_headers(client) -> dict:
     }
 
 
-@pytest.fixture
-def api_key(client, admin_headers) -> str:
-    response = client.post("/api/keys", json={"name": "test-key"}, headers=admin_headers)
-    assert response.status_code == 201, response.text
-    return response.json()["key"]
+ADMIN_SUBJECT = "oidc-admin-subject"
+
+
+def register_oauth_client(client_id: str = "test-client", name: str = "Test Client") -> None:
+    from mcp.shared.auth import OAuthClientInformationFull
+
+    from app.db import session_factory
+    from app.models import OAuthClient
+
+    info = OAuthClientInformationFull(
+        client_id=client_id,
+        client_name=name,
+        redirect_uris=["http://127.0.0.1:33418/callback"],
+        token_endpoint_auth_method="none",
+        scope="arena:read decisions:write arena:configure evaluator:manage offline_access",
+    )
+    with session_factory()() as session:
+        session.add(OAuthClient(client_id=client_id, client_info=info.model_dump(mode="json")))
+        session.commit()
+
+
+def issue_access_token(scopes: list[str], client_id: str = "test-client", subject: str = ADMIN_SUBJECT):
+    """Issue tokens through the provider's own issuance path, as the token endpoint would."""
+    from app.db import session_factory
+    from app.mcp_server.oauth import issue_tokens
+
+    with session_factory()() as session:
+        return issue_tokens(session, client_id, subject, scopes)
 
 
 @pytest.fixture
-def mcp_headers(api_key) -> dict:
+def oauth_token(client):
+    from app.mcp_server.scopes import MCP_SCOPES
+
+    register_oauth_client()
+    return issue_access_token([*MCP_SCOPES, "offline_access"])
+
+
+@pytest.fixture
+def mcp_headers(oauth_token) -> dict:
     return {
-        "Authorization": f"Bearer {api_key}",
+        "Authorization": f"Bearer {oauth_token.access_token}",
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
     }

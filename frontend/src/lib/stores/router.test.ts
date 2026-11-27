@@ -11,6 +11,7 @@ describe("application routes", () => {
   it("routes portfolio and administration pages", () => {
     expect(parsePath("/p/example")).toEqual({ name: "portfolio", params: { slug: "example" } });
     expect(parsePath("/admin")).toEqual({ name: "admin", params: {} });
+    expect(parsePath("/oauth/consent")).toEqual({ name: "consent", params: {} });
     expect(parsePath("/prompt/daily%20signal")).toEqual({ name: "prompt", params: { slug: "daily signal" } });
   });
   it("routes the root to the Arena and unknown paths to the not-found page", () => {

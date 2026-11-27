@@ -1,6 +1,6 @@
 """MCP tools for the operational arena surface.
 
-API-key management and prompt revision history/restore remain browser-admin-only.
+Connected-app management and prompt revision history/restore remain browser-admin-only.
 Reads use the shared serializers; writes call ``services.admin_ops`` so every
 integrity rule is enforced exactly as it is for the REST admin panel.
 

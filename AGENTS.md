@@ -23,7 +23,7 @@ Portfolio Arena: a FastAPI + SQLAlchemy backend (`backend/`, PostgreSQL) serving
   never stored; every request recomputes from allocations + cached price series. Keep it pure.
 - API routers: `backend/app/api/public.py` (read-only, no auth, rate-limited),
   `backend/app/api/admin.py` (writes, guarded by `Depends(require_admin)`), `auth.py`,
-  `keys.py` (API-key management, browser-admin-session only). Response shaping is shared in
+  `oauth.py` (MCP consent and connected apps, browser-admin-session only). Response shaping is shared in
   `backend/app/services/serialize.py`.
 - Allocation and core admin write/integrity logic lives in `backend/app/services/admin_ops.py`
   (raising `AdminOpError`); the admin router and MCP tools are thin callers. Evaluator
@@ -62,17 +62,21 @@ Portfolio Arena: a FastAPI + SQLAlchemy backend (`backend/`, PostgreSQL) serving
   `backend/app/production.py`. Keep queue claims and atomic submissions private; public MCP tools
   control evaluator settings and actions but never execute worker leases.
 - MCP server: `backend/app/mcp_server/` (FastMCP, mounted at `/mcp` in `main.py`). Register synchronous
-  database tools with `threaded_tool` to keep them off the ASGI event loop. It exposes
-  the operational app surface as API-key-authenticated tools (`Authorization: Bearer <key>` or
-  `X-API-Key`, no anonymous access). API-key management and prompt revision history/restore
+  database tools with `threaded_tool` to keep them off the ASGI event loop. It exposes the operational
+  app surface to OAuth-authorized MCP clients (no anonymous access). `oauth.py` implements the SDK's
+  `OAuthAuthorizationServerProvider` (opaque 15-minute access tokens bound to `<public URL>/mcp`,
+  rotating refresh tokens, hashed storage, signed consent requests); the SDK serves discovery,
+  `/authorize`, `/token`, `/register`, and `/revoke` at the origin root. `scopes.py` is the single
+  tool-to-scope mapping: every new tool needs an entry, and `OAuthGuard` plus `ScopedFastMCP`
+  enforce it on listing and every call, including batches. The in-memory worker token maps to the
+  internal read-only tool set. Connected-app management and prompt revision history/restore
   remain browser-admin-only. Unused prompts may be deleted unless a recorded run references a revision.
   Settings prompt history and restore are also browser-admin-only. Shared prompt saves (including MCP)
   append immutable `SettingPromptVersion` rows only for changed text; restores append a new revision.
   Lock `Setting` rows in key order and commit active values and snapshots together. Numeric sizing
   settings are not versioned. Seed v1 from the frozen pre-September-14 Git baseline and v2 from saved
   values; never overwrite existing history. Imported timestamps are import times, not historical edit times.
-  Other tools serialize with `admin=True` since the endpoint is key-gated. Keys are stored
-  as SHA-256 hashes in the `api_keys` table (`security.py` helpers).
+  Other tools serialize with `admin=True` since the endpoint is token-gated.
 
 - `ArenaVersion` scopes comparisons and independently gates evaluation. Visibility and price refresh
   do not depend on evaluation being enabled. Paused versions cap managed valuation and its benchmark

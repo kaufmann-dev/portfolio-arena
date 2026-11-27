@@ -17,7 +17,7 @@ from .api import api_router
 from .config import OIDC_FLOW_COOKIE, get_settings
 from .db import dispose_engine, session_factory
 from .log import setup_logging
-from .mcp_server import build_mcp_asgi_app, mcp
+from .mcp_server import build_mcp_asgi_app, build_oauth_routes, mcp
 from .migrate import run_migrations
 from .ratelimit import limiter
 from .seed import run_seed
@@ -87,6 +87,8 @@ def create_app() -> FastAPI:
         )
 
     app.include_router(api_router)
+    # OAuth discovery and authorization-server endpoints for MCP clients live at the origin root.
+    app.router.routes.extend(build_oauth_routes())
 
     @app.get("/api/health")
     def health():

@@ -585,22 +585,32 @@ export interface ResolvedSymbol {
   exchange: string | null;
 }
 
-export interface ApiKeyOut {
-  id: number;
+export interface OAuthScopeOut {
+  scope: string;
+  description: string;
+}
+
+export interface OAuthAuthorizationOut {
+  client: { client_id: string; name: string; uri: string | null };
+  redirect_host: string;
+  scopes: OAuthScopeOut[];
+}
+
+export interface OAuthDecisionOut {
+  redirect_url: string;
+}
+
+export interface ConnectedAppOut {
+  client_id: string;
   name: string;
-  prefix: string;
-  created_at: string;
-  last_used_at: string | null;
-  revoked: boolean;
+  uri: string | null;
+  scopes: OAuthScopeOut[];
+  authorized_at: string;
 }
 
-/** Returned only from POST /api/keys — `key` is the plaintext, shown once. */
-export interface ApiKeyCreated extends ApiKeyOut {
-  key: string;
-}
-
-export interface ApiKeysResponse {
-  keys: ApiKeyOut[];
+export interface ConnectedAppsResponse {
+  mcp_url: string;
+  apps: ConnectedAppOut[];
 }
 
 export type EvaluationRunStatus =

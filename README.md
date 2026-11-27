@@ -26,7 +26,7 @@ expand the note controls in holdings, active cohorts, or decision history to ins
 - **Evaluator:** integrated Codex, Muse Code, OpenCode, and Antigravity workers with database-backed settings, queue, leases
   and audit history. The production supervisor starts the web app and workers together.
 - **Authentication:** OIDC Authorization Code + PKCE with opaque browser sessions. Rankings and
-  portfolio details are public; `/mcp` requires an API key.
+  portfolio details are public; `/mcp` requires an OAuth access token approved in the browser.
 - **Prices:** Massive grouped daily responses refresh opening and closing prices in the background,
   with bounded per-ticker history repair. Both fields use the same split/dividend adjustments.
   A developing closing price is never published with a morning opening price.
@@ -155,9 +155,30 @@ stale hard-coded symbol list.
 
 ## MCP server
 
-The streamable-HTTP [MCP](https://modelcontextprotocol.io) endpoint is `/mcp`. Every request requires
-`Authorization: Bearer <key>` or `X-API-Key`. Create/revoke keys in Admin → API Keys; plaintext is
-shown once and only SHA-256 hashes are stored.
+The streamable-HTTP [MCP](https://modelcontextprotocol.io) endpoint is `/mcp`. Add the URL as a
+remote MCP server; the client opens a browser window where you sign in through the configured OIDC
+provider and approve its access on a consent page. No API key is needed. Admin → MCP shows the URL,
+ready-to-copy setup for Claude Code, Codex, Claude (web and desktop), and ChatGPT, and the connected
+apps with their access, authorization date, and a Revoke action.
+
+Portfolio Arena is the OAuth 2.1 authorization server for MCP clients, built on the MCP Python SDK's
+authorization-server routes: Authorization Code with PKCE `S256`, Dynamic Client Registration,
+discovery at `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`,
+and `/authorize`, `/token`, `/register`, and `/revoke` at the origin root. Access tokens are opaque,
+bound to the `/mcp` resource, valid for 15 minutes, and stored only as SHA-256 hashes; refresh tokens
+rotate. Revoking an app deletes its consent and tokens, so access ends on the next request. The SDK
+does not support Client ID Metadata Documents, so clients register dynamically.
+
+Every tool belongs to one scope (`backend/app/mcp_server/scopes.py`). Tokens list and call only
+permitted tools; a call without its scope, including inside a JSON-RPC batch, gets HTTP 403 with an
+`insufficient_scope` challenge.
+
+| Scope              | Access                                                                         |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `arena:read`       | Portfolios, results, prompts, agents, models, settings, and evaluation history |
+| `decisions:write`  | Create, edit, and delete managed allocations and rebuilt signals               |
+| `arena:configure`  | Versions, portfolios, agents, models, prompts, settings, and portfolio resets  |
+| `evaluator:manage` | Evaluator settings and starting, cancelling, retrying, or deleting runs        |
 
 - `list_versions` and version create/update/delete tools manage experiment groups.
   `list_portfolios(version_id)` returns inventory, assignments, timing and editing blockers.
@@ -168,7 +189,7 @@ shown once and only SHA-256 hashes are stored.
   return scoped results. Both accept optional `objective`: `ci_lower` (default), `information_ratio`,
   `sharpe`, `mean_daily_alpha`, or `hit_rate`. Rebuilt analysis includes the forty-column signal matrix.
 - Model, agent, prompt and portfolio tools expose administration with reference-aware deletion.
-  Prompt revision history/restore and API-key management remain browser-only.
+  Prompt revision history/restore and connected-app management remain browser-only.
 - `get_market_data_diagnostics(version_id, track, direction)` identifies lagging tickers and
   missing history using the selected arena's readiness rules. It returns the valuation and expected
   market boundaries (valuation uses SPY's latest boundary), each required symbol's latest cached
@@ -204,8 +225,8 @@ shown once and only SHA-256 hashes are stored.
 - Internal worker credentials can access only the small read-only portfolio research tool surface;
   queue claims and atomic submissions use private deployment routes.
 
-Connect a client with `claude mcp add --transport http arena https://<host>/mcp
---header "Authorization: Bearer <key>"`.
+Connect Claude Code with `claude mcp add -s user --transport http portfolio-arena https://<host>/mcp`,
+then run `/mcp` and choose Authenticate.
 
 ## Authentication Setup
 

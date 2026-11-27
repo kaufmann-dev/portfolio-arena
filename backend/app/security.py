@@ -1,11 +1,11 @@
-"""Opaque browser sessions plus API-key authentication for the MCP server."""
+"""Opaque browser sessions and the private evaluator worker token."""
 
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, Request, Response
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_
 from sqlalchemy.orm import Session
 
 from .config import (
@@ -15,11 +15,9 @@ from .config import (
     get_settings,
 )
 from .db import get_session
-from .models import ApiKey, AuthSession
+from .models import AuthSession
 from .schemas import CurrentUser
 
-API_KEY_PREFIX = "arena_"
-API_KEY_DISPLAY_LEN = 12  # leading chars stored as `prefix` for identifying a key in the UI
 BROWSER_ACTIVITY_PATH = "/api/auth/activity"
 BROWSER_ACTIVITY_HEADER = "X-Portfolio-Arena-Activity"
 BROWSER_ACTIVITY_VALUE = "1"
@@ -155,7 +153,7 @@ def require_admin(
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         require_same_origin(request)
 
-    return CurrentUser(display_name=auth_session.display_name)
+    return CurrentUser(subject=auth_session.subject, display_name=auth_session.display_name)
 
 
 def record_browser_activity(
@@ -180,28 +178,4 @@ def record_browser_activity(
     auth_session = _load_active_auth_session(request, session, now)
     auth_session.last_seen_at = now
     session.commit()
-    return CurrentUser(display_name=auth_session.display_name)
-
-
-# --- API keys (MCP server) ---------------------------------------------------
-
-
-def generate_api_key() -> str:
-    """A high-entropy opaque token. Shown to the operator once, never stored raw."""
-    return API_KEY_PREFIX + secrets.token_urlsafe(32)
-
-
-def hash_api_key(raw: str) -> str:
-    """SHA-256 hex. The token already has 256 bits of entropy, so a fast digest
-    (not a password hash) is correct and lets us look keys up by an indexed unique column."""
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-
-
-def resolve_api_key(session: Session, raw: str) -> ApiKey | None:
-    """Return the matching, non-revoked key, or None. Does not stamp last_used_at."""
-    if not raw:
-        return None
-    api_key = session.scalars(select(ApiKey).where(ApiKey.key_hash == hash_api_key(raw))).first()
-    if api_key is None or api_key.revoked_at is not None:
-        return None
-    return api_key
+    return CurrentUser(subject=auth_session.subject, display_name=auth_session.display_name)

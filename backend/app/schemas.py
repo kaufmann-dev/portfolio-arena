@@ -15,6 +15,7 @@ from .services.prompt_policy import (
 
 
 class CurrentUser(BaseModel):
+    subject: str
     display_name: str
 
 
@@ -260,8 +261,11 @@ class EvaluatorRunFailIn(BaseModel):
     report: str | None = Field(default=None, max_length=20_000)
 
 
-class ApiKeyCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+class OAuthDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request: str = Field(min_length=1, max_length=4096)
+    accept: bool
 
 
 class ArenaVersionCreate(BaseModel):

@@ -21,9 +21,6 @@
     SettingsPromptKey,
     SettingsPromptVersion,
     SettingsPromptVersionsResponse,
-    ApiKeyCreated,
-    ApiKeyOut,
-    ApiKeysResponse,
     Direction,
     DirectionAvailability,
     HarnessDefinition,
@@ -43,6 +40,7 @@
   import AllocationForm, { type AllocationPayload } from "../components/AllocationForm.svelte";
   import AutomationPanel from "../components/AutomationPanel.svelte";
   import MarketDataWarning from "../components/MarketDataWarning.svelte";
+  import McpConnections from "../components/McpConnections.svelte";
   import ConfirmDialog from "../components/ui/ConfirmDialog.svelte";
   import { fmtDate, num, pctPoints, pctPointsSignClass } from "../format";
   import { selectedVersion } from "../arena";
@@ -57,7 +55,7 @@
     | "models"
     | "agents"
     | "prompts"
-    | "keys"
+    | "mcp"
     | "settings";
   interface DestructiveConfirmation {
     title: string;
@@ -74,7 +72,7 @@
     { id: "models", label: "Models" },
     { id: "agents", label: "Agents" },
     { id: "prompts", label: "Prompts" },
-    { id: "keys", label: "API keys" },
+    { id: "mcp", label: "MCP" },
     { id: "settings", label: "Settings" },
   ];
 
@@ -1169,60 +1167,6 @@
     });
   }
 
-  // ── Tab: API keys ────────────────────────────
-  let apiKeys = $state<ApiKeyOut[]>([]);
-  let newKeyName = $state("");
-  let createdKey = $state<ApiKeyCreated | null>(null);
-  let keyError = $state("");
-
-  async function loadKeys() {
-    const payload = await apiJson<ApiKeysResponse>("/api/keys");
-    apiKeys = payload.keys;
-  }
-
-  async function createKey(event: SubmitEvent) {
-    event.preventDefault();
-    keyError = "";
-    if (!newKeyName.trim()) return;
-    try {
-      createdKey = await postJson<ApiKeyCreated>("/api/keys", { name: newKeyName.trim() });
-      newKeyName = "";
-      await loadKeys();
-    } catch (e) {
-      keyError = e instanceof Error ? e.message : "Create failed";
-    }
-  }
-
-  async function copyKey() {
-    if (!createdKey) return;
-    try {
-      await navigator.clipboard.writeText(createdKey.key);
-      flash("API key copied.");
-    } catch {
-      flash("Copy failed — select and copy the key manually.");
-    }
-  }
-
-  function revokeKey(key: ApiKeyOut) {
-    requestConfirmation({
-      title: "Revoke API key?",
-      description: `${key.name} will stop working immediately for every client using it.`,
-      confirmLabel: "Revoke key",
-      action: async () => {
-        try {
-          await del(`/api/keys/${key.id}`);
-          if (createdKey?.id === key.id) createdKey = null;
-          flash("API key revoked.");
-          await loadKeys();
-          return true;
-        } catch (e) {
-          flash(e instanceof Error ? e.message : "Revoke failed");
-          return false;
-        }
-      },
-    });
-  }
-
   // ── Tab 4: settings ──────────────────────────
   let managedMinPositionWeightPct = $state<string>("");
   let managedMaxPositionWeightPct = $state<string>("");
@@ -1339,7 +1283,6 @@
 
   function selectTab(id: Tab) {
     tab = id;
-    if (id === "keys") void loadKeys();
     if (id === "settings") void loadSettings();
   }
 
@@ -1457,7 +1400,7 @@
     <section class="card login">
       <h1>Admin access</h1>
       <p class="muted">Sign in with the configured identity provider to manage Portfolio Arena.</p>
-      <a class="btn primary" href="/api/auth/login">Sign in</a>
+      <a class="btn primary" href="/api/auth/login?return_to=%2Fadmin">Sign in</a>
     </section>
   </div>
 {:else}
@@ -2860,78 +2803,9 @@
       {/if}
     </Tabs.Content>
 
-    <Tabs.Content value="keys" class="tab-panel">
-      {#if tab === "keys"}
-        <section class="card">
-          <h2>New API key</h2>
-          <p class="muted cache-note">
-            API keys authenticate the MCP server, which can do everything the admin panel can (manage
-            portfolios, agents, prompts, managed allocations, rebuilt signals, and read performance) except
-            manage keys.
-          </p>
-          <form onsubmit={createKey}>
-            <div class="field">
-              <label for="nk-name">Name <span class="muted">(what this key is for)</span></label>
-              <input id="nk-name" type="text" bind:value={newKeyName} placeholder="External evaluator" />
-            </div>
-            {#if keyError}
-              <div class="error-box" role="alert">{keyError}</div>
-            {/if}
-            <button class="btn primary" type="submit" disabled={!newKeyName.trim()}>Create key</button>
-          </form>
-
-          {#if createdKey}
-            <div class="key-reveal">
-              <p><strong>{createdKey.name}</strong> — copy this key now. It won't be shown again.</p>
-              <div class="key-value">
-                <code>{createdKey.key}</code>
-                <button class="btn small" onclick={copyKey}>Copy</button>
-              </div>
-            </div>
-          {/if}
-
-          <h2 class="spaced">Keys</h2>
-          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <div class="table-scroll" role="region" aria-label="API keys" tabindex="0">
-            <table class="data-table keys-table">
-              <caption class="visually-hidden">API keys</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Prefix</th>
-                  <th scope="col">Created</th>
-                  <th scope="col">Last used</th>
-                  <th scope="col">Status</th>
-                  <th scope="col"><span class="visually-hidden">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each apiKeys as key (key.id)}
-                  <tr class={{ revoked: key.revoked }}>
-                    <td>{key.name}</td>
-                    <td class="num">{key.prefix}…</td>
-                    <td class="num">{fmtDate(key.created_at)}</td>
-                    <td class="num">{key.last_used_at ? fmtDate(key.last_used_at) : "—"}</td>
-                    <td>
-                      {#if key.revoked}
-                        <span class="badge">revoked</span>
-                      {:else}
-                        <span class="badge warn">active</span>
-                      {/if}
-                    </td>
-                    <td class="right">
-                      {#if !key.revoked}
-                        <button class="btn small danger" onclick={() => revokeKey(key)}>Revoke</button>
-                      {/if}
-                    </td>
-                  </tr>
-                {:else}
-                  <tr><td colspan="6" class="table-empty">No API keys yet — create one above.</td></tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        </section>
+    <Tabs.Content value="mcp" class="tab-panel">
+      {#if tab === "mcp"}
+        <McpConnections onNotice={flash} />
       {/if}
     </Tabs.Content>
 
@@ -3237,10 +3111,6 @@
   }
 
   .allocation-history-table,
-  .keys-table {
-    min-width: 720px;
-  }
-
   .signal-history-table {
     min-width: 820px;
   }
@@ -3467,40 +3337,6 @@
     margin-top: 16px;
   }
 
-  .key-reveal {
-    padding: 14px;
-    margin: 16px 0;
-    border: 1px solid var(--pos);
-    background: color-mix(in srgb, var(--pos) 8%, transparent);
-  }
-
-  .key-reveal p {
-    margin: 0 0 8px;
-    font-size: 13px;
-  }
-
-  .key-value {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .key-value code {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: 9px 10px;
-    background: var(--bg-inset);
-    font-size: 12.5px;
-  }
-
-  tr.revoked td {
-    color: var(--text-secondary);
-    opacity: 0.6;
-  }
-
   @media (max-width: 800px) {
     .grid-2 {
       grid-template-columns: 1fr;
@@ -3542,11 +3378,6 @@
 
     .state-head {
       align-items: flex-start;
-      flex-direction: column;
-    }
-
-    .key-value {
-      align-items: stretch;
       flex-direction: column;
     }
   }
