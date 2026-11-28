@@ -1107,7 +1107,36 @@ def heartbeat(
     instance.last_error = last_error[:RUN_ERROR_MAX_LENGTH] if last_error else None
     instance.last_heartbeat_at = current_time
     session.commit()
-    return {"ok": True, "server_time": current_time.isoformat()}
+    return {
+        "ok": True,
+        "server_time": current_time.isoformat(),
+        "evaluation_active": evaluation_active(session, harness),
+    }
+
+
+def evaluation_active(session: Session, harness: str) -> bool:
+    """Whether the harness can receive work: automation is on and it has an unfinished run or an
+    enabled portfolio in an evaluated version. Idle workers skip their CLI readiness probes."""
+    if not get_settings(session).enabled:
+        return False
+    unfinished = (
+        select(EvaluationRun.id)
+        .where(EvaluationRun.harness == harness, EvaluationRun.status.in_(ACTIVE_STATUSES))
+        .exists()
+    )
+    configured = (
+        select(PortfolioEvaluatorConfig.portfolio_id)
+        .join(PortfolioEvaluatorConfig.portfolio)
+        .join(Portfolio.version)
+        .join(Portfolio.agent)
+        .where(
+            PortfolioEvaluatorConfig.enabled.is_(True),
+            ArenaVersion.evaluation_enabled.is_(True),
+            Agent.harness == harness,
+        )
+        .exists()
+    )
+    return bool(session.scalar(select(or_(unfinished, configured))))
 
 
 def _encode_cursor(

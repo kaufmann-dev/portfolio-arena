@@ -147,6 +147,11 @@ class WorkerState:
     active_run_count: int = 0
     last_error: str | None = None
     poll_seconds: int = 60
+    # Harness CLIs cost hundreds of MB per probe, so readiness is checked once at startup and
+    # afterwards only while the server reports work for this harness and readiness is unconfirmed.
+    probed: bool = False
+    ready: bool = False
+    evaluation_active: bool = False
 
 
 def _toml_string(value: str) -> str:
@@ -619,7 +624,8 @@ async def run_agy(settings: EvaluatorRuntimeSettings, run: ClaimedRun) -> Propos
 async def evaluate_run(
     settings: EvaluatorRuntimeSettings,
     run: ClaimedRun,
-) -> None:
+) -> bool:
+    """Run one attempt; return False when it failed so the harness is probed again."""
     proposal = None
     try:
         runners = {"codex": run_codex, "muse": run_muse, "opencode": run_opencode, "agy": run_agy}
@@ -638,6 +644,7 @@ async def evaluate_run(
             },
         )
         logger.info("evaluation_succeeded portfolio=%s run_id=%s", run.portfolio.slug, run.id)
+        return True
     except RunCancelled as exc:
         logger.info("evaluation_cancelled portfolio=%s run_id=%s", run.portfolio.slug, run.id)
         try:
@@ -650,6 +657,7 @@ async def evaluate_run(
         except httpx.HTTPStatusError as failure:
             if failure.response.status_code not in {404, 409}:
                 raise
+        return True
     except Exception as exc:
         message = f"{type(exc).__name__}: {exc}"
         logger.error(
@@ -672,6 +680,66 @@ async def evaluate_run(
             )
         except Exception:
             logger.exception("evaluation_failure_record_failed run_id=%s", run.id)
+        return False
+
+
+_LOGIN_HINTS = {
+    "agy": "Run `agy --gemini_dir={agy_home}` in the application terminal to sign in to Antigravity.",
+    "codex": "Run `CODEX_HOME={codex_home} codex login --device-auth` in the application terminal.",
+    "muse": "Run `XDG_CONFIG_HOME={muse_config_home} muse login` in the application terminal "
+    "or configure META_API_KEY.",
+    "opencode": (
+        "Run `XDG_CONFIG_HOME={opencode_config} XDG_DATA_HOME={opencode_data} opencode auth login` "
+        "in the application terminal, or configure a provider with a tool-capable model."
+    ),
+}
+
+
+def _login_hint(settings: EvaluatorRuntimeSettings, harness: str) -> str:
+    return _LOGIN_HINTS[harness].format(
+        agy_home=shlex.quote(str(settings.agy_home)),
+        codex_home=shlex.quote(str(settings.codex_home)),
+        muse_config_home=shlex.quote(str(settings.muse_config_home)),
+        opencode_config=shlex.quote(str(settings.opencode_home / "config")),
+        opencode_data=shlex.quote(str(settings.opencode_home / "data")),
+    )
+
+
+async def _probe_harness(
+    settings: EvaluatorRuntimeSettings,
+    state: WorkerState,
+    harness: Literal["codex", "muse", "opencode", "agy"],
+) -> None:
+    """Record the harness version and authentication; ``state.ready`` once runs can be claimed."""
+    state.probed = True
+    state.ready = False
+    if not settings.massive_api_key:
+        state.status = "configuration_error"
+        state.authenticated = False
+        state.last_error = "MASSIVE_API_KEY is required."
+        return
+    if harness == "muse":
+        state.harness_version = await muse_version(settings)
+        state.authenticated = bool(muse_credential(settings))
+    elif harness == "codex":
+        state.harness_version = await codex_version()
+        state.authenticated = await codex_is_authenticated(settings)
+    elif harness == "opencode":
+        state.harness_version = await opencode_version(settings)
+        state.authenticated = any(
+            model.get("capabilities", {}).get("toolcall") is True
+            for model in (await opencode_available_models(settings)).values()
+        )
+    elif harness == "agy":
+        state.harness_version = await agy_version(settings)
+        state.authenticated = bool(await agy_available_models(settings))
+    if not state.authenticated:
+        state.status = "authentication_required"
+        state.last_error = _login_hint(settings, harness)
+        return
+    if harness == "muse":
+        await fetch_muse_catalog(settings)
+    state.ready = True
 
 
 async def scheduler(
@@ -680,91 +748,51 @@ async def scheduler(
     state: WorkerState,
     harness: Literal["codex", "muse", "opencode", "agy"],
 ) -> None:
-    active_tasks: set[asyncio.Task[None]] = set()
-    catalog_verified = False
+    active_tasks: set[asyncio.Task[bool]] = set()
+    config_writers = {
+        "codex": write_codex_config,
+        "muse": write_muse_config,
+        "opencode": prepare_opencode,
+        "agy": write_agy_config,
+    }
     try:
         while True:
             try:
-                config_writers = {
-                    "codex": write_codex_config,
-                    "muse": write_muse_config,
-                    "opencode": prepare_opencode,
-                    "agy": write_agy_config,
-                }
                 config_writers[harness](settings)
-                if not settings.massive_api_key:
-                    state.status = "configuration_error"
-                    state.authenticated = False
-                    state.last_error = "MASSIVE_API_KEY is required."
-                else:
-                    if harness == "muse":
-                        state.harness_version = await muse_version(settings)
-                        state.authenticated = bool(muse_credential(settings))
-                    elif harness == "codex":
-                        state.harness_version = await codex_version()
-                        state.authenticated = await codex_is_authenticated(settings)
-                    elif harness == "opencode":
-                        state.harness_version = await opencode_version(settings)
-                        state.authenticated = any(
-                            model.get("capabilities", {}).get("toolcall") is True
-                            for model in (await opencode_available_models(settings)).values()
+                if not state.ready and (not state.probed or state.evaluation_active):
+                    await _probe_harness(settings, state, harness)
+                if state.ready:
+                    response = ClaimResponse.model_validate(
+                        await internal_request(
+                            settings,
+                            "POST",
+                            "/claim",
+                            {
+                                "worker_id": instance_id,
+                                "harness": harness,
+                                "harness_version": state.harness_version,
+                                "limit": 20,
+                            },
                         )
-                    elif harness == "agy":
-                        state.harness_version = await agy_version(settings)
-                        state.authenticated = bool(await agy_available_models(settings))
-                    if not state.authenticated:
-                        state.status = "authentication_required"
-                        login_hints = {
-                            "agy": (
-                                f"Run `agy --gemini_dir={shlex.quote(str(settings.agy_home))}` "
-                                "in the application terminal to sign in to Antigravity."
-                            ),
-                            "codex": f"Run `CODEX_HOME={shlex.quote(str(settings.codex_home))} "
-                            "codex login --device-auth` in the application terminal.",
-                            "muse": f"Run `XDG_CONFIG_HOME={shlex.quote(str(settings.muse_config_home))} "
-                            "muse login` in the application terminal or configure META_API_KEY.",
-                            "opencode": (
-                                f"Run `XDG_CONFIG_HOME={shlex.quote(str(settings.opencode_home / 'config'))} "
-                                f"XDG_DATA_HOME={shlex.quote(str(settings.opencode_home / 'data'))} "
-                                "opencode auth login` in the application terminal, or configure a provider "
-                                "with a tool-capable model."
-                            ),
-                        }
-                        state.last_error = login_hints[harness]
+                    )
+                    state.poll_seconds = response.settings.poll_seconds
+                    active_tasks.update(
+                        asyncio.create_task(evaluate_run(settings, run)) for run in response.runs
+                    )
+                    state.active_run_count = len(active_tasks)
+                    state.last_error = None
+                    if not response.settings.enabled:
+                        state.status = "paused"
+                    elif active_tasks:
+                        state.status = "running"
                     else:
-                        if harness == "muse" and not catalog_verified:
-                            await fetch_muse_catalog(settings)
-                            catalog_verified = True
-                        response = ClaimResponse.model_validate(
-                            await internal_request(
-                                settings,
-                                "POST",
-                                "/claim",
-                                {
-                                    "worker_id": instance_id,
-                                    "harness": harness,
-                                    "harness_version": state.harness_version,
-                                    "limit": 20,
-                                },
-                            )
-                        )
-                        state.poll_seconds = response.settings.poll_seconds
-                        active_tasks.update(
-                            asyncio.create_task(evaluate_run(settings, run)) for run in response.runs
-                        )
-                        state.active_run_count = len(active_tasks)
-                        state.last_error = None
-                        if not response.settings.enabled:
-                            state.status = "paused"
-                        elif active_tasks:
-                            state.status = "running"
-                        else:
-                            state.status = "idle"
+                        state.status = "idle"
             except asyncio.CancelledError:
                 raise
             except AgyAuthenticationRequired as exc:
                 state.status = "authentication_required"
                 state.authenticated = False
+                state.ready = False
                 state.last_error = str(exc)
             except httpx.HTTPStatusError as exc:
                 state.status = "error"
@@ -773,6 +801,7 @@ async def scheduler(
             except Exception as exc:
                 state.status = "error"
                 state.authenticated = False
+                state.ready = False
                 state.last_error = f"{type(exc).__name__}: {exc}"[-4000:]
                 logger.exception("evaluator_poll_failed")
 
@@ -783,7 +812,10 @@ async def scheduler(
                     return_when=asyncio.FIRST_COMPLETED,
                 )
                 if completed:
-                    await asyncio.gather(*completed, return_exceptions=True)
+                    results = await asyncio.gather(*completed, return_exceptions=True)
+                    if not all(result is True for result in results):
+                        # A failed attempt may mean expired credentials or a changed CLI.
+                        state.ready = False
                     active_tasks.difference_update(completed)
                     state.active_run_count = len(active_tasks)
             else:
@@ -802,7 +834,7 @@ async def heartbeat_loop(
 ) -> None:
     while True:
         try:
-            await internal_request(
+            response = await internal_request(
                 settings,
                 "POST",
                 "/heartbeat",
@@ -816,6 +848,7 @@ async def heartbeat_loop(
                     "last_error": state.last_error,
                 },
             )
+            state.evaluation_active = bool(response.get("evaluation_active"))
         except asyncio.CancelledError:
             raise
         except Exception:

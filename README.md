@@ -338,7 +338,11 @@ headless output, isolated login, and local/authenticated HTTP MCP contracts were
 Antigravity CLI 1.2.2. See the [official headless documentation](https://antigravity.google/docs/cli/headless/).
 
 Authentication and runtime health are shown separately per harness. Login shows a neutral
-“Checking…” badge while a worker is starting, before its authentication check completes. The concurrency
+“Checking…” badge while a worker is starting, before its authentication check completes. Each worker
+checks its CLI's version and login at startup, then again only after a failed attempt or while it is
+not ready and has work, meaning automation is enabled and the harness has an enabled portfolio in
+an evaluated version or an unfinished run. Paused arenas therefore start no harness processes; a
+login made while paused shows once evaluation resumes. The concurrency
 setting applies separately to each harness across all of its workers: a limit of 8 permits up to 8
 Codex, 8 Muse Code, 8 OpenCode, and 8 Antigravity evaluations at once. Runs awaiting cancellation count against their
 harness's limit until they stop. An unavailable harness does not stop the other harnesses' evaluations.

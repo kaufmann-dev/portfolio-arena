@@ -280,3 +280,42 @@ def test_claims_enforce_independent_harness_limits_across_workers(sample_agent, 
         assert [run["portfolio"]["id"] for run in released] == [portfolios_by_harness[first_harness][2]["id"]]
         for harness in agents:
             assert claim(harness, worker="fourth") == []
+
+
+def test_heartbeat_reports_whether_the_harness_can_receive_work(sample_agent, sample_prompt):
+    now = datetime(2026, 7, 20, 13, tzinfo=UTC)
+    with session_factory()() as session:
+        assert (
+            evaluator.heartbeat(
+                session,
+                instance_id="codex-worker",
+                harness="codex",
+                status="idle",
+                harness_version="test-version",
+                authenticated=True,
+                active_run_count=0,
+                last_error=None,
+                now=now,
+            )["evaluation_active"]
+            is False
+        )
+
+        portfolio = admin_ops.create_portfolio(
+            session,
+            name="active portfolio",
+            agent_id=sample_agent["id"],
+            prompt_id=sample_prompt["id"],
+            prompt_mode="managed",
+            version_id=1,
+            direction="long",
+        )
+        evaluator.update_portfolio_config(session, portfolio_id=portfolio["id"], enabled=True, weekdays=[])
+        assert evaluator.evaluation_active(session, "codex") is True
+        assert evaluator.evaluation_active(session, "muse") is False
+
+        admin_ops.update_version(session, 1, evaluation_enabled=False)
+        assert evaluator.evaluation_active(session, "codex") is False
+
+        admin_ops.update_version(session, 1, evaluation_enabled=True)
+        evaluator.update_settings(session, enabled=False)
+        assert evaluator.evaluation_active(session, "codex") is False

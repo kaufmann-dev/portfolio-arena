@@ -249,6 +249,7 @@ def test_scheduler_refills_completed_slots_while_other_runs_continue(tmp_path, m
         if {6, 7}.issubset(started):
             replacements_started.set()
         await releases[run.id].wait()
+        return True
 
     monkeypatch.setattr("app.evaluator.worker.write_codex_config", lambda _settings: None)
     monkeypatch.setattr("app.evaluator.worker.codex_version", fake_codex_version)
@@ -274,6 +275,77 @@ def test_scheduler_refills_completed_slots_while_other_runs_continue(tmp_path, m
             await asyncio.gather(scheduler_task, return_exceptions=True)
 
     asyncio.run(scenario())
+
+
+def _scheduler_harness(monkeypatch, state, claims, probes):
+    async def fake_codex_version():
+        probes.append("version")
+        return "codex-cli test"
+
+    async def fake_codex_is_authenticated(_settings):
+        return True
+
+    async def fake_internal_request(_settings, method, path, payload=None):
+        assert (method, path) == ("POST", "/claim")
+        claims.append(payload)
+        return {"settings": {"enabled": True, "poll_seconds": 1}, "runs": []}
+
+    async def fake_sleep(_seconds):
+        if len(claims) >= 3:
+            raise asyncio.CancelledError
+
+    monkeypatch.setattr("app.evaluator.worker.write_codex_config", lambda _settings: None)
+    monkeypatch.setattr("app.evaluator.worker.codex_version", fake_codex_version)
+    monkeypatch.setattr("app.evaluator.worker.codex_is_authenticated", fake_codex_is_authenticated)
+    monkeypatch.setattr("app.evaluator.worker.internal_request", fake_internal_request)
+    monkeypatch.setattr("app.evaluator.worker.asyncio.sleep", fake_sleep)
+
+
+def test_scheduler_probes_the_harness_once_while_ready(tmp_path, monkeypatch):
+    state = WorkerState()
+    claims: list = []
+    probes: list = []
+    _scheduler_harness(monkeypatch, state, claims, probes)
+
+    async def scenario():
+        try:
+            await scheduler(_settings(tmp_path), "worker-1", state, "codex")
+        except asyncio.CancelledError:
+            pass
+
+    asyncio.run(scenario())
+    assert len(claims) == 3
+    assert probes == ["version"]
+    assert state.status == "idle"
+
+
+def test_scheduler_skips_probes_without_work_until_the_server_reports_some(tmp_path, monkeypatch):
+    state = WorkerState(probed=True, ready=False, status="authentication_required")
+    claims: list = []
+    probes: list = []
+    _scheduler_harness(monkeypatch, state, claims, probes)
+    loops = 0
+
+    async def fake_sleep(_seconds):
+        nonlocal loops
+        loops += 1
+        if loops == 3:
+            state.evaluation_active = True
+        if len(claims) >= 3:
+            raise asyncio.CancelledError
+
+    monkeypatch.setattr("app.evaluator.worker.asyncio.sleep", fake_sleep)
+
+    async def scenario():
+        try:
+            await scheduler(_settings(tmp_path), "worker-1", state, "codex")
+        except asyncio.CancelledError:
+            pass
+
+    asyncio.run(scenario())
+    assert loops >= 3
+    assert probes == ["version"]
+    assert state.ready is True
 
 
 def test_worker_state_payload_is_stable():
