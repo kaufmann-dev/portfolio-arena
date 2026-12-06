@@ -86,7 +86,7 @@ html {
 
 body {
   min-width: 320px;
-  min-height: 100vh;
+  min-height: 100svh;
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.55;
