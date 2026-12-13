@@ -14,13 +14,17 @@ Portfolio Arena: a FastAPI + SQLAlchemy backend (`backend/`, PostgreSQL) serving
 - Frontend: `cd frontend && npm run test && npm run check && npm run build` (unit tests,
   svelte-check, and production build).
 - Running the backend needs `DATABASE_URL`, `MASSIVE_API_KEY`, `ARENA_PUBLIC_URL`, and the four
-  required `ARENA_OIDC_*` variables (see `README.md` Development).
+  required `ARENA_OIDC_*` variables (see `README.md` Quick Start).
 
 ## Project Structure
 
 - `backend/app/services/valuation.py` is the deterministic correctness core: pure functions,
   no wall-clock reads (callers pass every boundary), same inputs → identical output. NAVs are
   never stored; every request recomputes from allocations + cached price series. Keep it pure.
+- Price publication & instruments: prices become eligible 15 minutes after their boundary and
+  turn `stale` after 10 minutes of lag; missing ticker prices use the last earlier observation
+  provisionally (never a future print; SPY and unpriced tickers cannot be estimated). Accepted
+  Massive ticker types are `CS`, `ADRC`, and `ETF` with cumulative dividend adjustment factors.
 - API routers: `backend/app/api/public.py` (read-only, no auth, rate-limited),
   `backend/app/api/admin.py` (writes, guarded by `Depends(require_admin)`), `auth.py`,
   `oauth.py` (MCP consent and connected apps, browser-admin-session only). Response shaping is shared in
