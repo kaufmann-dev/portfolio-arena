@@ -11,8 +11,6 @@
     onNotice: (message: string) => void;
   }
 
-  const SERVER_NAME = "portfolio-arena";
-
   let { onNotice }: Props = $props();
   let mcpUrl = $state(typeof window === "undefined" ? "" : `${window.location.origin}/mcp`);
   let apps = $state.raw<ConnectedAppOut[]>([]);
@@ -22,9 +20,6 @@
   let confirmOpen = $state(false);
   let revoking = $state(false);
   let revokeError = $state("");
-
-  const claudeCode = $derived(`claude mcp add -s user --transport http ${SERVER_NAME} ${mcpUrl}`);
-  const codex = $derived(`codex mcp add ${SERVER_NAME} --url ${mcpUrl}`);
 
   async function load() {
     loadError = "";
@@ -70,40 +65,10 @@
 <section class="card" aria-labelledby="mcp-heading">
   <h2 id="mcp-heading">MCP server</h2>
   <p class="muted intro">
-    Add this URL as a remote MCP server (Streamable HTTP). The app opens a browser window where you sign in
-    with the configured identity provider and approve its access. No API key is needed.
+    Add this URL as a remote MCP server (Streamable HTTP) in your AI agent. It opens a browser window where
+    you sign in with the configured identity provider and approve its access. No API key is needed.
   </p>
   <CopyField value={mcpUrl} label="MCP URL" />
-
-  <dl class="clients">
-    <div>
-      <dt>Claude Code</dt>
-      <dd>
-        <CopyField value={claudeCode} label="Claude Code command" />
-        <p class="muted">Then run <code>/mcp</code> and choose Authenticate.</p>
-      </dd>
-    </div>
-    <div>
-      <dt>Codex</dt>
-      <dd>
-        <CopyField value={codex} label="Codex command" />
-        <p class="muted">Then run <code>codex mcp login {SERVER_NAME}</code> to sign in.</p>
-      </dd>
-    </div>
-    <div>
-      <dt>Claude (web and desktop)</dt>
-      <dd><p class="muted">Settings → Connectors → Add custom connector, then paste the MCP URL.</p></dd>
-    </div>
-    <div>
-      <dt>ChatGPT</dt>
-      <dd>
-        <p class="muted">
-          Settings → Apps &amp; Connectors → Advanced settings → enable Developer mode, then create a
-          connector with the MCP URL and OAuth authentication.
-        </p>
-      </dd>
-    </div>
-  </dl>
 </section>
 
 <section class="card" aria-labelledby="apps-heading">
@@ -150,7 +115,9 @@
         {:else}
           <tr>
             <td colspan="4" class="table-empty">
-              {loading ? "Loading…" : "No apps connected yet — use the steps above to connect one."}
+              {loading
+                ? "Loading…"
+                : "No apps connected yet — add the MCP URL above to an AI agent to connect one."}
             </td>
           </tr>
         {/each}
@@ -173,28 +140,6 @@
   .intro {
     margin: 0 0 14px;
     max-width: 70ch;
-  }
-
-  .clients {
-    display: grid;
-    gap: 16px;
-    margin: 18px 0 0;
-  }
-
-  dt {
-    margin-bottom: 6px;
-    font-weight: 600;
-  }
-
-  dd {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-    margin: 0;
-  }
-
-  dd p {
-    margin: 0;
   }
 
   .card + .card {

@@ -58,13 +58,7 @@ Each Arena version preserves an experiment with its own evaluation switch and co
 
 ## MCP Server
 
-The streamable-HTTP [MCP](https://modelcontextprotocol.io) endpoint is `/mcp`, protected by OAuth 2.1 Authorization Code + PKCE (`S256`) and Dynamic Client Registration. **Admin → MCP** provides the server URL, client snippets (Claude Code, Codex, Claude, ChatGPT), and connected-app revocation.
-
-```sh
-claude mcp add -s user --transport http portfolio-arena https://<your-domain>/mcp
-```
-
-Run `/mcp` in Claude Code and choose **Authenticate** to approve access in your browser.
+The streamable-HTTP [MCP](https://modelcontextprotocol.io) endpoint is `/mcp`, protected by OAuth 2.1 Authorization Code + PKCE (`S256`) and Dynamic Client Registration. **Admin → MCP** shows the URL to add as a remote MCP server in your AI agent, which then opens a browser window to approve access, and revokes connected apps.
 
 | Scope              | Access                                                                         |
 | ------------------ | ------------------------------------------------------------------------------ |

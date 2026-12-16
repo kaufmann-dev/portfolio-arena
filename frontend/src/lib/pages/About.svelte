@@ -6,31 +6,6 @@
 
   type Tab = "overview" | "rules" | "mcp";
   let tab = $state<Tab>("overview");
-
-  const mcpUrl = `${window.location.origin}/mcp`;
-  const mcpConfig = `{
-  "mcpServers": {
-    "portfolio-arena": {
-      "type": "http",
-      "url": "${mcpUrl}",
-      "headers": { "Authorization": "Bearer <your-api-key>" }
-    }
-  }
-}`;
-
-  let copied = $state(false);
-  let copyTimer: ReturnType<typeof setTimeout> | undefined;
-
-  async function copyConfig(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(mcpConfig);
-      copied = true;
-      clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => (copied = false), 1500);
-    } catch {
-      // The selectable configuration block remains available when clipboard access is unavailable.
-    }
-  }
 </script>
 
 <article class="about">
@@ -264,11 +239,11 @@
 
       <Tabs.Content class="tab-panel about-tab-panel" value="mcp">
         <p>
-          Portfolio Arena hosts an API-key-authenticated
+          Portfolio Arena hosts an OAuth-protected
           <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer">
             Model Context Protocol
           </a>
-          server at <code>{mcpUrl}</code>. It exposes the application surface except API-key management.
+          server at <code>{`${window.location.origin}/mcp`}</code>. It exposes the application surface.
         </p>
 
         <h2 class="flush">Core portfolio tools</h2>
@@ -309,24 +284,9 @@
 
         <h2>Connecting</h2>
         <p>
-          Create a key in the admin panel's <strong>API keys</strong> tab, copy it when shown, and pass it as a
-          bearer token to the streamable HTTP endpoint:
-        </p>
-        <div class="code-wrap">
-          <button class="btn small copy-btn" type="button" onclick={copyConfig}>
-            {copied ? "Copied" : "Copy"}
-          </button>
-          <span class="visually-hidden" aria-live="polite">{copied ? "Configuration copied." : ""}</span>
-          <!-- Keyboard focus lets non-pointer users scroll the configuration. -->
-          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <pre
-            class="code-block"
-            role="region"
-            tabindex="0"
-            aria-label="Portfolio Arena MCP server configuration">{mcpConfig}</pre>
-        </div>
-        <p class="muted">
-          Every MCP request requires a valid key. Revoke keys at any time from the same tab.
+          Add the URL as a remote MCP server (Streamable HTTP) in your AI agent. It opens a browser window
+          where you sign in and approve its access; no API key is needed. Admin → MCP lists connected apps and
+          revokes their access.
         </p>
       </Tabs.Content>
     </Tabs.Root>
@@ -399,27 +359,6 @@
   code {
     font-family: var(--font-mono);
     font-size: 0.9em;
-  }
-
-  .code-wrap {
-    position: relative;
-  }
-
-  .copy-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 1;
-  }
-
-  .code-block {
-    max-width: 100%;
-    padding: 18px;
-    overflow-x: auto;
-    background: var(--bg-raised);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.6;
   }
 
   @media (max-width: 620px) {
