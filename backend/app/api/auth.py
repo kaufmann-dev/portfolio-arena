@@ -121,7 +121,7 @@ async def logout(request: Request, session: Session = Depends(get_session)):
                 client_id=get_settings().oidc_client_id,
             )
             response.status_code = 303
-        except (OAuthError, httpx.HTTPError, RuntimeError, ValueError):
+        except OAuthError, httpx.HTTPError, RuntimeError, ValueError:
             logger.warning("OIDC RP-initiated logout failed after the local session was removed")
             response = PlainTextResponse(
                 "Signed out locally, but the identity provider logout failed.",

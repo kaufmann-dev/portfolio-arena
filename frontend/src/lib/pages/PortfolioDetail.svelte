@@ -119,11 +119,11 @@
           <summary>
             <span class="disclosure-primary">
               <strong class="num">{fmtDate(allocation.effective_at)}</strong>
-              <span
-                >{allocationTitle(index, portfolio.allocations.length)} · {decisionOutcomeLabel(
+              <span>
+                {allocationTitle(index, portfolio.allocations.length)} · {decisionOutcomeLabel(
                   allocation.outcome,
-                )}</span
-              >
+                )}
+              </span>
             </span>
             <span class="disclosure-meta">
               {#if !allocation.applied_at}
@@ -147,18 +147,18 @@
                 <tbody>
                   {#each allocation.positions as position (position.symbol)}
                     <tr>
-                      <td class="num"
-                        >{position.symbol}<PositionNote symbol={position.symbol} note={position.note} /></td
-                      >
+                      <td class="num">
+                        {position.symbol}<PositionNote symbol={position.symbol} note={position.note} />
+                      </td>
                       <td class="right num">{pctPoints(position.weight_pct, 2)}</td>
                     </tr>
                   {/each}
                   {#if allocation.reference_weight_pct > 0}
-                    <tr
-                      ><td>{referenceLabel(portfolio.direction)}</td><td class="right num"
-                        >{pctPoints(allocation.reference_weight_pct, 2)}</td
-                      ></tr
-                    >
+                    <tr>
+                      <td>{referenceLabel(portfolio.direction)}</td><td class="right num">
+                        {pctPoints(allocation.reference_weight_pct, 2)}
+                      </td>
+                    </tr>
                   {/if}
                 </tbody>
               </table>
@@ -176,11 +176,11 @@
 
 {#if analysisQuery.error}
   <div class="error-box" role="alert">
-    <span
-      >{analysisQuery.data
+    <span>
+      {analysisQuery.data
         ? `Could not refresh; showing saved results. ${analysisQuery.error}`
-        : analysisQuery.error}</span
-    >
+        : analysisQuery.error}
+    </span>
     {#if analysisQuery.errorStatus !== 404}
       <button class="btn small" type="button" onclick={() => void analysisQuery.load(true)}>Retry</button>
     {/if}
@@ -192,14 +192,20 @@
   </div>
 {/if}
 {#if analysisQuery.data}
-  {@const data = analysisQuery.data}
-  {@const portfolio = data.portfolio}
-  {@const managedPortfolio = data.track === "managed" ? (data.portfolio as ManagedPortfolioDetail) : null}
-  {@const rebuiltPortfolio = data.track === "rebuilt" ? (data.portfolio as RebuiltPortfolioDetail) : null}
-  {@const benchmarkName = portfolio.direction === "short" ? "Short SPY" : "SPY"}
-  {@const arenaHref = `/?version=${portfolio.version_id}&direction=${portfolio.direction}&track=${portfolio.prompt_mode}${rebuiltPortfolio ? `&objective=${rebuiltPortfolio.optimization_objective}` : ""}`}
-  {@const series = chartSeries(portfolio)}
-  {@const markers = markersFor(data)}
+  {const data = $derived(analysisQuery.data)}
+  {const portfolio = $derived(data.portfolio)}
+  {const managedPortfolio = $derived(
+    data.track === "managed" ? (data.portfolio as ManagedPortfolioDetail) : null,
+  )}
+  {const rebuiltPortfolio = $derived(
+    data.track === "rebuilt" ? (data.portfolio as RebuiltPortfolioDetail) : null,
+  )}
+  {const benchmarkName = $derived(portfolio.direction === "short" ? "Short SPY" : "SPY")}
+  {const arenaHref = $derived(
+    `/?version=${portfolio.version_id}&direction=${portfolio.direction}&track=${portfolio.prompt_mode}${rebuiltPortfolio ? `&objective=${rebuiltPortfolio.optimization_objective}` : ""}`,
+  )}
+  {const series = $derived(chartSeries(portfolio))}
+  {const markers = $derived(markersFor(data))}
   <article class="portfolio-detail">
     <header class="detail-head split">
       <div>
@@ -266,11 +272,11 @@
 
     {#if portfolio.is_liquidated}
       <div class="card warning-card" role="status">
-        <strong
-          >{data.track === "rebuilt" ? "Selected policy" : "Portfolio"} liquidated{portfolio.liquidated_at
+        <strong>
+          {data.track === "rebuilt" ? "Selected policy" : "Portfolio"} liquidated{portfolio.liquidated_at
             ? ` ${fmtDate(portfolio.liquidated_at)}`
-            : ""}.</strong
-        >
+            : ""}.
+        </strong>
         {data.track === "rebuilt"
           ? "Independent signals continue to feed other policies and future cohorts."
           : "Its completed history remains visible, but it no longer accepts new allocations."}
@@ -289,42 +295,42 @@
     {#if rebuiltPortfolio}
       <section class="policy-context" aria-label="Selected holding horizon">
         <div>
-          <span>Optimize horizon by</span><strong
-            >{horizonObjectiveLabel(rebuiltPortfolio.optimization_objective)}</strong
-          >
+          <span>Optimize horizon by</span><strong>
+            {horizonObjectiveLabel(rebuiltPortfolio.optimization_objective)}
+          </strong>
         </div>
         <div>
-          <span>Portfolio tuned</span><strong
-            >{rebuiltPortfolio.selected_policy
+          <span>Portfolio tuned</span><strong>
+            {rebuiltPortfolio.selected_policy
               ? `H${rebuiltPortfolio.selected_policy.horizon}`
-              : "Pending evidence"}</strong
-          >
+              : "Pending evidence"}
+          </strong>
         </div>
         <div>
-          <span>Completed / open signals</span><strong class="num"
-            >{rebuiltPortfolio.completion.complete_count} / {rebuiltPortfolio.completion.open_count}</strong
-          >
+          <span>Completed / open signals</span><strong class="num">
+            {rebuiltPortfolio.completion.complete_count} / {rebuiltPortfolio.completion.open_count}
+          </strong>
         </div>
         <div>
-          <span>Completion</span><strong class="num"
-            >{pct(rebuiltPortfolio.completion.completion_ratio, 0)}</strong
-          >
+          <span>Completion</span><strong class="num">
+            {pct(rebuiltPortfolio.completion.completion_ratio, 0)}
+          </strong>
         </div>
       </section>
     {/if}
 
     <section class="policy-context" aria-label="Selection participation">
       <div>
-        <span>Selection participation</span><strong class="num"
-          >{portfolio.participation.participation_rate === null
+        <span>Selection participation</span><strong class="num">
+          {portfolio.participation.participation_rate === null
             ? "—"
-            : pctPoints(portfolio.participation.participation_rate * 100, 0)}</strong
-        >
+            : pctPoints(portfolio.participation.participation_rate * 100, 0)}
+        </strong>
       </div>
       <div>
-        <span>Decisions with selections</span><strong class="num"
-          >{portfolio.participation.selected_count} / {portfolio.participation.decision_count}</strong
-        >
+        <span>Decisions with selections</span><strong class="num">
+          {portfolio.participation.selected_count} / {portfolio.participation.decision_count}
+        </strong>
       </div>
       <div>
         <span>Abstentions</span><strong class="num">{portfolio.participation.abstention_count}</strong>
@@ -416,20 +422,22 @@
         <div class="table-scroll">
           <table class="data-table">
             <caption class="visually-hidden">Current holdings for {managedPortfolio.name}</caption>
-            <thead
-              ><tr
-                ><th scope="col">Symbol</th><th scope="col" class="right">Weight</th><th
+            <thead>
+              <tr>
+                <th scope="col">Symbol</th><th scope="col" class="right">Weight</th><th
                   scope="col"
-                  class="right">Target</th
-                ><th scope="col" class="right">Drift</th></tr
-              ></thead
-            >
+                  class="right"
+                >
+                  Target
+                </th><th scope="col" class="right">Drift</th>
+              </tr>
+            </thead>
             <tbody>
               {#each managedPortfolio.holdings as holding (holding.symbol)}
                 <tr>
-                  <td class="num"
-                    >{holding.symbol}<PositionNote symbol={holding.symbol} note={holding.note} /></td
-                  >
+                  <td class="num">
+                    {holding.symbol}<PositionNote symbol={holding.symbol} note={holding.note} />
+                  </td>
                   <td class="right num">{pctPoints(holding.weight_pct)}</td>
                   <td class="right num">{pctPoints(holding.target_weight_pct)}</td>
                   <td class="right num {pctPointsSignClass(holding.weight_pct - holding.target_weight_pct)}">
@@ -438,7 +446,7 @@
                 </tr>
               {/each}
               {#if managedPortfolio.reference_holding}
-                {@const reference = managedPortfolio.reference_holding}
+                {const reference = $derived(managedPortfolio.reference_holding)}
                 <tr>
                   <td>{referenceLabel(portfolio.direction)}</td>
                   <td class="right num">{pctPoints(reference.weight_pct)}</td>
@@ -487,11 +495,11 @@
                 </tr>
               {/each}
               {#if rebuiltPortfolio.reference_holding}
-                <tr
-                  ><td>{referenceLabel(portfolio.direction)}</td><td class="right num"
-                    >{pctPoints(rebuiltPortfolio.reference_holding.weight_pct, 2)}</td
-                  ></tr
-                >
+                <tr>
+                  <td>{referenceLabel(portfolio.direction)}</td><td class="right num">
+                    {pctPoints(rebuiltPortfolio.reference_holding.weight_pct, 2)}
+                  </td>
+                </tr>
               {:else if !rebuiltPortfolio.holdings.length}
                 <tr><td colspan="2" class="table-empty">No aggregate holdings available.</td></tr>
               {/if}
@@ -510,9 +518,8 @@
         </header>
         <div class="disclosure-list">
           {#each rebuiltPortfolio.active_cohorts as cohort (cohort.signal_id)}
-            {@const cohortReferenceWeight = Math.max(
-              0,
-              100 - cohort.positions.reduce((total, position) => total + position.weight_pct, 0),
+            {const cohortReferenceWeight = $derived(
+              Math.max(0, 100 - cohort.positions.reduce((total, position) => total + position.weight_pct, 0)),
             )}
             <details>
               <summary>
@@ -530,28 +537,24 @@
                     <caption class="visually-hidden">
                       Positions for signal {cohort.signal_id}, effective {fmtDate(cohort.start_at)}
                     </caption>
-                    <thead
-                      ><tr><th scope="col">Symbol</th><th scope="col" class="right">Signal weight</th></tr
-                      ></thead
-                    >
+                    <thead>
+                      <tr><th scope="col">Symbol</th><th scope="col" class="right">Signal weight</th></tr>
+                    </thead>
                     <tbody>
                       {#each cohort.positions as position (position.symbol)}
                         <tr>
-                          <td class="num"
-                            >{position.symbol}<PositionNote
-                              symbol={position.symbol}
-                              note={position.note}
-                            /></td
-                          >
+                          <td class="num">
+                            {position.symbol}<PositionNote symbol={position.symbol} note={position.note} />
+                          </td>
                           <td class="right num">{pctPoints(position.weight_pct, 2)}</td>
                         </tr>
                       {/each}
                       {#if cohortReferenceWeight > 0.00001}
-                        <tr
-                          ><td>{referenceLabel(portfolio.direction)}</td><td class="right num"
-                            >{pctPoints(cohortReferenceWeight, 2)}</td
-                          ></tr
-                        >
+                        <tr>
+                          <td>{referenceLabel(portfolio.direction)}</td><td class="right num">
+                            {pctPoints(cohortReferenceWeight, 2)}
+                          </td>
+                        </tr>
                       {/if}
                     </tbody>
                   </table>

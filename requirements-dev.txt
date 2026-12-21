@@ -1,5 +1,5 @@
 -r requirements.txt
 httpx2>=2,<3
-pytest>=8,<9
+pytest>=9,<10
 respx>=0.21,<1
 ruff>=0.4,<1

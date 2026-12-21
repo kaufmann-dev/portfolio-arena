@@ -1,7 +1,7 @@
 # Repository Instructions
 
 Portfolio Arena: a FastAPI + SQLAlchemy backend (`backend/`, PostgreSQL) serving a Svelte 5
-(runes) + Vite + TS SPA (`frontend/`). Python 3.12 (`.python-version`), Node 24 (`.nvmrc`).
+(runes) + Vite + TS SPA (`frontend/`). Python 3.15 (`.python-version`), Node 26 (`.nvmrc`).
 
 ## Build and Verification
 

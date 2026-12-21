@@ -104,8 +104,8 @@
               </a>
             </th>
             {#each horizons as horizon (horizon)}
-              {@const cell = cellFor(row, horizon)}
-              {@const value = cellValue(cell)}
+              {const cell = $derived(cellFor(row, horizon))}
+              {const value = $derived(cellValue(cell))}
               <td
                 class={value === null ? "pending" : pctSignClass(value, 2)}
                 style:--alpha-intensity={cellIntensity(value)}

@@ -203,7 +203,7 @@ class OAuthGuard:
         body, receive = await _buffer_request(receive)
         try:
             payload = json.loads(body)
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except UnicodeDecodeError, json.JSONDecodeError:
             payload = None  # The SDK answers malformed JSON-RPC itself.
         missing = missing_scopes(payload, token.scopes)
         if missing:

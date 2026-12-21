@@ -76,18 +76,18 @@
               <tbody>
                 {#each signal.positions as position (position.symbol)}
                   <tr>
-                    <td class="num"
-                      >{position.symbol}<PositionNote symbol={position.symbol} note={position.note} /></td
-                    >
+                    <td class="num">
+                      {position.symbol}<PositionNote symbol={position.symbol} note={position.note} />
+                    </td>
                     <td class="right num">{pctPoints(position.weight_pct, 2)}</td>
                   </tr>
                 {/each}
                 {#if signal.reference_weight_pct > 0}
-                  <tr
-                    ><td>{referenceLabel(direction)}</td><td class="right num"
-                      >{pctPoints(signal.reference_weight_pct, 2)}</td
-                    ></tr
-                  >
+                  <tr>
+                    <td>{referenceLabel(direction)}</td><td class="right num">
+                      {pctPoints(signal.reference_weight_pct, 2)}
+                    </td>
+                  </tr>
                 {/if}
               </tbody>
             </table>

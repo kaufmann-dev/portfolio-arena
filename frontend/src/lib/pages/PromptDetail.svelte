@@ -31,7 +31,7 @@
 </script>
 
 {#key slug}
-  {@const request = apiJson<Payload>(`/api/prompts/${slug}`)}
+  {const request = $derived(apiJson<Payload>(`/api/prompts/${slug}`))}
   {#await request}
     <div class="loading-block"><span class="spinner" aria-hidden="true"></span> Loading prompt…</div>
   {:then data}
@@ -103,7 +103,7 @@
       {/if}
 
       {#if data.prompt.allocation_policies.managed}
-        {@const policy = data.prompt.allocation_policies.managed}
+        {const policy = $derived(data.prompt.allocation_policies.managed)}
         <section class="detail-section policy-card">
           <h2>Managed allocation policy</h2>
           <div class="policy-stats">
@@ -125,7 +125,7 @@
       {/if}
 
       {#if data.prompt.allocation_policies.rebuilt}
-        {@const policy = data.prompt.allocation_policies.rebuilt}
+        {const policy = $derived(data.prompt.allocation_policies.rebuilt)}
         <section class="detail-section policy-card">
           <h2>Rebuilt allocation policy</h2>
           <div class="policy-stats">

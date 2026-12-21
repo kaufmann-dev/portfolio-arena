@@ -186,7 +186,7 @@
           opacity="0.5"
         />
         {#each series as entry, idx (entry.name)}
-          {@const value = valueAt(entry, hoverDate)}
+          {const value = $derived(valueAt(entry, hoverDate))}
           {#if value !== null}
             <circle cx={x(hoverIndex)} cy={y(value)} r="3.5" fill={color(idx, entry)} />
           {/if}
@@ -196,11 +196,9 @@
 
     <div class="legend" aria-live="polite" aria-atomic="true">
       {#if hoverDate}
-        <span class="num muted"
-          >{fmtDate(
-            series.flatMap((entry) => entry.points).find((point) => point.timestamp === hoverDate),
-          )}</span
-        >
+        <span class="num muted">
+          {fmtDate(series.flatMap((entry) => entry.points).find((point) => point.timestamp === hoverDate))}
+        </span>
       {/if}
       {#each series as entry, idx (entry.name)}
         <span class="legend-item">
@@ -211,7 +209,7 @@
           ></span>
           <span class="legend-name">{entry.name}</span>
           {#if hoverDate}
-            {@const value = valueAt(entry, hoverDate)}
+            {const value = $derived(valueAt(entry, hoverDate))}
             <span class="num">{value === null ? "—" : value.toFixed(1)}</span>
           {/if}
         </span>
@@ -222,7 +220,7 @@
       <summary>Chart summary</summary>
       <dl>
         {#each series as entry (entry.name)}
-          {@const latest = entry.points.at(-1)}
+          {const latest = $derived(entry.points.at(-1))}
           <div>
             <dt>{entry.name}</dt>
             <dd class="num">{latest ? `${latest.nav.toFixed(1)} on ${fmtDate(latest)}` : "No data"}</dd>

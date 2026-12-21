@@ -6,7 +6,7 @@ A self-hosted web app for running long-term LLM stock-selection experiments acro
 
 ## Quick Start
 
-Requires Python 3.12, Node 24, PostgreSQL (or Podman), a [Massive](https://massive.com) API key, and an OIDC provider.
+Requires Python 3.15, Node 26, PostgreSQL (or Podman), a [Massive](https://massive.com) API key, and an OIDC provider.
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
@@ -89,7 +89,7 @@ Admin login uses OIDC Authorization Code + PKCE (`S256`) with server-side opaque
 | OpenCode    | `/var/lib/opencode` | `XDG_CONFIG_HOME=/var/lib/opencode/config XDG_DATA_HOME=/var/lib/opencode/data opencode auth login` (or provider env vars) |
 | Antigravity | `/var/lib/agy`      | `agy --gemini_dir=/var/lib/agy` (list models with `agy --gemini_dir=/var/lib/agy models`)                                  |
 
-- Set the required environment variables below. Coolify injects `PORT`; `railpack.json` installs Node 24, builds the SPA, installs the harness CLIs via `npm run update:harnesses`, and starts one supervisor running migrations, FastAPI, the scheduler, and the evaluator workers.
+- Set the required environment variables below. Coolify injects `PORT`; `railpack.json` installs Node 26, builds the SPA, installs the harness CLIs via `npm run update:harnesses`, and starts one supervisor running migrations, FastAPI, the scheduler, and the evaluator workers.
 
 ### Environment Variables
 

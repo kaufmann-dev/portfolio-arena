@@ -62,7 +62,7 @@ def muse_credential(settings: EvaluatorRuntimeSettings) -> str | None:
     try:
         credentials = json.loads(path.read_text())["providers"]["meta"]
         key = credentials.get("api_key") or credentials.get("access_token")
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    except OSError, ValueError, KeyError, TypeError, AttributeError:
         return None
     return key.strip() if isinstance(key, str) and key.strip() else None
 
@@ -166,7 +166,7 @@ async def fetch_muse_catalog(settings: EvaluatorRuntimeSettings) -> dict:
                             },
                         }
                     )
-            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            except OSError, ValueError, KeyError, TypeError, AttributeError:
                 raise RuntimeError("Muse wrote an invalid model catalog") from None
         if not data:
             raise RuntimeError("Muse could not load a fresh Meta model catalog; check the Muse login")

@@ -21,9 +21,9 @@
 
       <Tabs.Content class="tab-panel about-tab-panel" value="overview">
         <p>
-          Portfolio Arena asks a focused question: <strong
-            >which AI investment strategies produce repeatable alpha over a direction-matched SPY benchmark?</strong
-          >
+          Portfolio Arena asks a focused question: <strong>
+            which AI investment strategies produce repeatable alpha over a direction-matched SPY benchmark?
+          </strong>
           It is a deterministic paper-trading experiment, not a brokerage account or investment advice. Every result
           on the
           <a href={versionHref("/")} onclick={(event) => link(event, "/")}>arena</a>

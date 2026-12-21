@@ -217,11 +217,12 @@
       </div>
       {#if policy}
         <div class="policy-strip">
-          <span><strong>{policy.derived_min_positions}–{policy.derived_max_positions}</strong> positions</span
-          >
-          <span
-            ><strong>{policy.min_position_weight_pct}%–{policy.max_position_weight_pct}%</strong> each</span
-          >
+          <span>
+            <strong>{policy.derived_min_positions}–{policy.derived_max_positions}</strong> positions
+          </span>
+          <span>
+            <strong>{policy.min_position_weight_pct}%–{policy.max_position_weight_pct}%</strong> each
+          </span>
         </div>
       {/if}
       <label class="abstention-choice">
@@ -278,21 +279,27 @@
                   class="btn small icon-btn"
                   onclick={() => move(index, -1)}
                   aria-label="Move row {index + 1} up"
-                  disabled={index === 0}><ChevronUp size={14} /></button
+                  disabled={index === 0}
                 >
+                  <ChevronUp size={14} />
+                </button>
                 <button
                   type="button"
                   class="btn small icon-btn"
                   onclick={() => move(index, 1)}
                   aria-label="Move row {index + 1} down"
-                  disabled={index === rows.length - 1}><ChevronDown size={14} /></button
+                  disabled={index === rows.length - 1}
                 >
+                  <ChevronDown size={14} />
+                </button>
                 <button
                   type="button"
                   class="btn small danger icon-btn"
                   onclick={() => removeRow(index)}
-                  aria-label="Remove row {index + 1}"><X size={14} /></button
+                  aria-label="Remove row {index + 1}"
                 >
+                  <X size={14} />
+                </button>
               </div>
               <div class="note-cell">
                 <label for="position-note-{row.id}">Handoff note <span class="muted">optional</span></label>

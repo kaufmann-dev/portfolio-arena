@@ -270,7 +270,7 @@ def signal_horizon_statistics(
                     "liquidated_at": end if liquidation_index is not None else None,
                 }
             )
-        except (ValuationError, KeyError):
+        except ValuationError, KeyError:
             invalid_count += 1
     denominator = len(values) + open_count
     completion_ratio = len(values) / denominator if denominator else 0.0

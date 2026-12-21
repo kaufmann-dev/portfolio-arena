@@ -26,7 +26,7 @@ class CacheEntry:
             return ()
         try:
             return tuple(sorted(date.fromisoformat(point["date"]) for point in self.series))
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             return ()
 
     @property
@@ -206,7 +206,7 @@ def _series_bounds(series: Series | None) -> tuple[date, date] | None:
         return None
     try:
         dates = [date.fromisoformat(point["date"]) for point in series]
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return None
     return min(dates), max(dates)
 

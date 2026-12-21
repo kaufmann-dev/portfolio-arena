@@ -40,9 +40,9 @@
           <td>
             {row.execution_boundary === "open" ? "Open" : "Close"}
             {#if row.is_liquidated}
-              <span class="badge neg"
-                >{row.prompt_mode === "rebuilt" ? "policy liquidated" : "liquidated"}</span
-              >
+              <span class="badge neg">
+                {row.prompt_mode === "rebuilt" ? "policy liquidated" : "liquidated"}
+              </span>
             {/if}
           </td>
           <td class="right">

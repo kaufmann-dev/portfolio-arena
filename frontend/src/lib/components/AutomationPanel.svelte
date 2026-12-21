@@ -497,7 +497,7 @@
       </div>
       <div class="portfolio-configs">
         {#each visiblePortfolios as config (config.portfolio.id)}
-          {@const draft = configDrafts[config.portfolio.id]}
+          {const draft = $derived(configDrafts[config.portfolio.id])}
           {#if draft}
             <article class="portfolio-config">
               <div class="config-head">
@@ -505,11 +505,12 @@
                   <div class="config-title">
                     <strong>{config.portfolio.name}</strong>
                     <span class="badge">{config.portfolio.direction}</span>
-                    <span class="badge"
-                      >{config.portfolio.execution_boundary === "open" ? "Open" : "Close"}</span
-                    >
-                    {#if !config.portfolio.version.evaluation_enabled}<span class="badge">Version paused</span
-                      >{/if}
+                    <span class="badge">
+                      {config.portfolio.execution_boundary === "open" ? "Open" : "Close"}
+                    </span>
+                    {#if !config.portfolio.version.evaluation_enabled}<span class="badge">
+                        Version paused
+                      </span>{/if}
                     {#if config.portfolio.is_liquidated}
                       <span class="badge neg">
                         {config.portfolio.prompt_mode === "rebuilt" ? "policy liquidated" : "liquidated"}
@@ -604,9 +605,9 @@
         <h2>Evaluation history</h2>
         <p class="muted">Scheduled, immediate, and retry runs share one auditable queue.</p>
       </div>
-      <button class="btn small" type="button" onclick={() => loadRuns(true)} disabled={loading}
-        >Refresh</button
-      >
+      <button class="btn small" type="button" onclick={() => loadRuns(true)} disabled={loading}>
+        Refresh
+      </button>
     </div>
 
     <div class="filters" role="group" aria-label="Evaluation run filters">
@@ -663,7 +664,7 @@
         </thead>
         <tbody aria-live="polite">
           {#each runs as run (run.id)}
-            {@const reportOpen = expandedRunIds.includes(run.id)}
+            {const reportOpen = $derived(expandedRunIds.includes(run.id))}
             <tr>
               <td>
                 <span class="badge">{run.trigger_kind}</span>
@@ -688,13 +689,11 @@
                 </div>
                 <div class="cell-line muted num">{run.harness_version ?? "not claimed"}</div>
               </td>
-              <td
-                ><span class={["badge", statusClass(run)]}
-                  >{run.status === "succeeded" && run.outcome
-                    ? decisionOutcomeLabel(run.outcome)
-                    : run.status}</span
-                ></td
-              >
+              <td>
+                <span class={["badge", statusClass(run)]}>
+                  {run.status === "succeeded" && run.outcome ? decisionOutcomeLabel(run.outcome) : run.status}
+                </span>
+              </td>
               <td class="right num">{run.attempt_count}/{run.max_attempts}</td>
               <td class="num"><span class="cell-line">{fmtDateTime(run.finished_at)}</span></td>
               <td>
@@ -746,8 +745,10 @@
                     type="button"
                     onclick={() => requestRunAction(run, "delete")}
                     disabled={Boolean(busyAction)}
-                    aria-label={`Delete evaluation #${run.id} for ${run.portfolio.name}`}>Delete</button
+                    aria-label={`Delete evaluation #${run.id} for ${run.portfolio.name}`}
                   >
+                    Delete
+                  </button>
                 </div>
               </td>
             </tr>

@@ -21,7 +21,7 @@
 </script>
 
 {#key slug}
-  {@const request = apiJson<Payload>(`/api/agents/${slug}`)}
+  {const request = $derived(apiJson<Payload>(`/api/agents/${slug}`))}
   {#await request}
     <div class="loading-block"><span class="spinner" aria-hidden="true"></span> Loading agent…</div>
   {:then data}

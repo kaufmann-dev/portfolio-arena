@@ -246,7 +246,7 @@ def parse_grouped_session(
             prices_for_symbol = {
                 phase: float(item[key]) for phase, key in (("open", "o"), ("close", "c")) if key in item
             }
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             logger.warning("Massive returned a malformed grouped bar symbol=%s", symbol)
             continue
         if not prices_for_symbol or any(
@@ -362,7 +362,7 @@ def _session_action_factors(
         try:
             execution_date = date.fromisoformat(split["execution_date"])
             factor = float(split["historical_adjustment_factor"])
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             invalid_symbols.add(symbol)
             continue
         if not math.isfinite(factor) or factor <= 0:

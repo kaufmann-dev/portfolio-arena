@@ -349,9 +349,9 @@
       value={versionId === null ? "" : String(versionId)}
       onValueChange={changeVersion}
     />
-    {#if version}<span class="badge"
-        >{version.evaluation_enabled ? "Evaluation enabled" : "Evaluation paused"}</span
-      >{/if}
+    {#if version}<span class="badge">
+        {version.evaluation_enabled ? "Evaluation enabled" : "Evaluation paused"}
+      </span>{/if}
   </div>
   <nav class="direction-selector" aria-label="Investment direction">
     {#each DIRECTIONS as item (item.value)}

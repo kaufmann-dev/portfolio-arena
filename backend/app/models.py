@@ -93,14 +93,14 @@ class ModelDefinition(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
 
-    capabilities: Mapped[list["ModelHarnessCapability"]] = relationship(
+    capabilities: Mapped[list[ModelHarnessCapability]] = relationship(
         back_populates="model",
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="ModelHarnessCapability.harness",
     )
-    agents: Mapped[list["Agent"]] = relationship(back_populates="model")
-    evaluation_runs: Mapped[list["EvaluationRun"]] = relationship(back_populates="model")
+    agents: Mapped[list[Agent]] = relationship(back_populates="model")
+    evaluation_runs: Mapped[list[EvaluationRun]] = relationship(back_populates="model")
 
 
 class ModelHarnessCapability(Base):
@@ -146,8 +146,8 @@ class Agent(Base):
     )
 
     model: Mapped[ModelDefinition] = relationship(back_populates="agents")
-    portfolios: Mapped[list["Portfolio"]] = relationship(back_populates="agent")
-    evaluation_runs: Mapped[list["EvaluationRun"]] = relationship(back_populates="agent")
+    portfolios: Mapped[list[Portfolio]] = relationship(back_populates="agent")
+    evaluation_runs: Mapped[list[EvaluationRun]] = relationship(back_populates="agent")
 
 
 class Prompt(Base):
@@ -175,19 +175,19 @@ class Prompt(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
 
-    current_version: Mapped["PromptVersion | None"] = relationship(
+    current_version: Mapped[PromptVersion | None] = relationship(
         foreign_keys=[current_version_id],
         lazy="joined",
         post_update=True,
     )
-    versions: Mapped[list["PromptVersion"]] = relationship(
+    versions: Mapped[list[PromptVersion]] = relationship(
         back_populates="prompt",
         cascade="all, delete-orphan",
         foreign_keys="PromptVersion.prompt_id",
         order_by="PromptVersion.version",
         passive_deletes=True,
     )
-    portfolios: Mapped[list["Portfolio"]] = relationship(back_populates="prompt")
+    portfolios: Mapped[list[Portfolio]] = relationship(back_populates="prompt")
 
     @property
     def name(self) -> str:
@@ -224,7 +224,7 @@ class Prompt(Base):
     def notes(self) -> str:
         return self._required_current_version().notes
 
-    def _required_current_version(self) -> "PromptVersion":
+    def _required_current_version(self) -> PromptVersion:
         if self.current_version is None:
             raise RuntimeError(f"Prompt {self.id} has no current version")
         return self.current_version
@@ -301,7 +301,7 @@ class PromptVersion(Base):
         back_populates="versions",
         foreign_keys=[prompt_id],
     )
-    restored_from: Mapped["PromptVersion | None"] = relationship(
+    restored_from: Mapped[PromptVersion | None] = relationship(
         foreign_keys=[restored_from_version_id],
         remote_side=[id],
     )
@@ -329,7 +329,7 @@ class ArenaVersion(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    portfolios: Mapped[list["Portfolio"]] = relationship(back_populates="version", passive_deletes=True)
+    portfolios: Mapped[list[Portfolio]] = relationship(back_populates="version", passive_deletes=True)
 
 
 class Portfolio(Base):
@@ -357,7 +357,7 @@ class Portfolio(Base):
     version_id: Mapped[int] = mapped_column(Integer, ForeignKey("arena_versions.id"), nullable=False)
     execution_boundary: Mapped[str] = mapped_column(Text, nullable=False, server_default="close")
     execution_locked: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
-    version: Mapped["ArenaVersion"] = relationship(back_populates="portfolios")
+    version: Mapped[ArenaVersion] = relationship(back_populates="portfolios")
     prompt_mode: Mapped[str] = mapped_column(Text, nullable=False)
     direction: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -366,24 +366,24 @@ class Portfolio(Base):
 
     agent: Mapped[Agent] = relationship(back_populates="portfolios")
     prompt: Mapped[Prompt] = relationship(back_populates="portfolios")
-    allocations: Mapped[list["Allocation"]] = relationship(
+    allocations: Mapped[list[Allocation]] = relationship(
         back_populates="portfolio",
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="(Allocation.effective_date, Allocation.entered_at)",
     )
-    signals: Mapped[list["Signal"]] = relationship(
+    signals: Mapped[list[Signal]] = relationship(
         back_populates="portfolio",
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="(Signal.effective_date, Signal.entered_at)",
     )
-    evaluation_runs: Mapped[list["EvaluationRun"]] = relationship(
+    evaluation_runs: Mapped[list[EvaluationRun]] = relationship(
         back_populates="portfolio",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
-    evaluator_config: Mapped["PortfolioEvaluatorConfig | None"] = relationship(
+    evaluator_config: Mapped[PortfolioEvaluatorConfig | None] = relationship(
         back_populates="portfolio",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -412,7 +412,7 @@ class Allocation(Base):
     )
 
     portfolio: Mapped[Portfolio] = relationship(back_populates="allocations")
-    positions: Mapped[list["Position"]] = relationship(
+    positions: Mapped[list[Position]] = relationship(
         back_populates="allocation",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -470,7 +470,7 @@ class Signal(Base):
     )
 
     portfolio: Mapped[Portfolio] = relationship(back_populates="signals")
-    positions: Mapped[list["SignalPosition"]] = relationship(
+    positions: Mapped[list[SignalPosition]] = relationship(
         back_populates="signal",
         cascade="all, delete-orphan",
         passive_deletes=True,

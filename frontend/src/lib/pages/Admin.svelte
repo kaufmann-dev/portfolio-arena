@@ -1357,9 +1357,9 @@
           <h3>Version history</h3>
           <p class="muted">Newest first. Restoring saves a new current version.</p>
         </div>
-        {#if settingsHistory?.current_version != null}<span class="badge"
-            >v{settingsHistory.current_version} current</span
-          >{/if}
+        {#if settingsHistory?.current_version != null}<span class="badge">
+            v{settingsHistory.current_version} current
+          </span>{/if}
       </header>
       {#if settingsHistoryLoading}
         <p aria-live="polite">Loading version history…</p>
@@ -1384,8 +1384,10 @@
               type="button"
               class="btn small"
               disabled={settingsBusy || version.version === settingsHistory.current_version}
-              onclick={() => restoreSettingsPrompt(key, version)}>Restore</button
+              onclick={() => restoreSettingsPrompt(key, version)}
             >
+              Restore
+            </button>
           </details>
         {/each}
       {/if}
@@ -1416,10 +1418,11 @@
       id="admin-version"
       value={versionId}
       onchange={changeVersion}
-      >{#each versions as version (version.id)}<option value={version.id}
-          >{version.name}{version.evaluation_enabled ? "" : " · paused"}</option
-        >{/each}</select
     >
+      {#each versions as version (version.id)}<option value={version.id}>
+          {version.name}{version.evaluation_enabled ? "" : " · paused"}
+        </option>{/each}
+    </select>
   </div>
   {#key `${displayedMarketDataStatus}:${displayedMarketDataAsOf}`}
     <MarketDataWarning
@@ -1457,9 +1460,9 @@
                 required
               />
             </div>
-            <button class="btn primary" disabled={versionBusy || !newVersionName.trim()}
-              >Create paused version</button
-            >
+            <button class="btn primary" disabled={versionBusy || !newVersionName.trim()}>
+              Create paused version
+            </button>
           </form>
           {#each versions as version (version.id)}
             <div class="manage-row">
@@ -1469,26 +1472,31 @@
                   bind:value={versionNames[version.id]}
                 />
               </div>
-              <span class="badge"
-                >{version.evaluation_enabled ? "Evaluation enabled" : "Evaluation paused"}</span
-              >
+              <span class="badge">
+                {version.evaluation_enabled ? "Evaluation enabled" : "Evaluation paused"}
+              </span>
               <div class="row-actions">
                 <button
                   class="btn small"
                   disabled={versionBusy || !versionNames[version.id]?.trim()}
-                  onclick={() => saveVersion(version)}>Save name</button
-                ><button
+                  onclick={() => saveVersion(version)}
+                >
+                  Save name
+                </button><button
                   class="btn small"
                   disabled={versionBusy}
                   onclick={() => saveVersion(version, !version.evaluation_enabled)}
-                  >{version.evaluation_enabled ? "Pause evaluation" : "Enable evaluation"}</button
-                ><button
+                >
+                  {version.evaluation_enabled ? "Pause evaluation" : "Enable evaluation"}
+                </button><button
                   class="btn small danger"
                   disabled={versionBusy ||
                     portfolios.some((portfolio) => portfolio.version_id === version.id)}
                   title="Only empty versions can be deleted"
-                  onclick={() => deleteVersion(version)}>Delete</button
+                  onclick={() => deleteVersion(version)}
                 >
+                  Delete
+                </button>
               </div>
             </div>
           {/each}
@@ -1523,8 +1531,12 @@
               <button class="btn small danger" onclick={() => detail && resetPortfolio(detail)}>Reset</button>
             </div>
 
-            {@const managedDetail = detail.kind === "managed" ? (detail as ManagedPortfolioDetail) : null}
-            {@const rebuiltDetail = detail.kind === "rebuilt" ? (detail as RebuiltPortfolioDetail) : null}
+            {const managedDetail = $derived(
+              detail.kind === "managed" ? (detail as ManagedPortfolioDetail) : null,
+            )}
+            {const rebuiltDetail = $derived(
+              detail.kind === "rebuilt" ? (detail as RebuiltPortfolioDetail) : null,
+            )}
 
             {#if detail.is_liquidated}
               <div class="notice-box" role="status">
@@ -1569,19 +1581,19 @@
                             .map((position) => `${position.symbol} ${pctPoints(position.weight_pct, 1)}`)
                             .join(", ")}
                           {#if allocation.reference_weight_pct > 0}
-                            <span
-                              >{allocation.positions.length ? " · " : ""}{referenceLabel(
+                            <span>
+                              {allocation.positions.length ? " · " : ""}{referenceLabel(
                                 managedDetail.direction,
                               )}
-                              {pctPoints(allocation.reference_weight_pct, 1)}</span
-                            >
+                              {pctPoints(allocation.reference_weight_pct, 1)}
+                            </span>
                           {/if}
                         </td>
                         <td class="right actions">
                           {#if !managedDetail.is_liquidated}
-                            <button class="btn small" onclick={() => (editingAllocation = allocation)}
-                              >Edit</button
-                            >
+                            <button class="btn small" onclick={() => (editingAllocation = allocation)}>
+                              Edit
+                            </button>
                           {/if}
                           <button class="btn small danger" onclick={() => deleteAllocation(allocation)}>
                             Delete
@@ -1622,34 +1634,38 @@
                       <tr>
                         <th scope="col">Symbol</th><th scope="col" class="right">Entry</th><th
                           scope="col"
-                          class="right">Now</th
+                          class="right"
                         >
-                        <th scope="col" class="right">Position return</th><th scope="col" class="right"
-                          >Weight</th
-                        >
+                          Now
+                        </th>
+                        <th scope="col" class="right">Position return</th><th scope="col" class="right">
+                          Weight
+                        </th>
                         <th scope="col" class="right">Target</th><th scope="col">Note</th>
                       </tr>
                     </thead>
                     <tbody>
                       {#each managedDetail.holdings as holding (holding.symbol)}
-                        {@const priceMove =
+                        {const priceMove = $derived(
                           holding.entry_price && holding.current_price
                             ? (holding.current_price / holding.entry_price - 1) * 100
-                            : null}
-                        {@const positionReturn =
+                            : null,
+                        )}
+                        {const positionReturn = $derived(
                           priceMove === null
                             ? null
                             : managedDetail.direction === "short"
                               ? -priceMove
-                              : priceMove}
+                              : priceMove,
+                        )}
                         <tr>
                           <td class="num">{holding.symbol}</td>
-                          <td class="right num"
-                            >{holding.entry_price != null ? num(holding.entry_price) : "—"}</td
-                          >
-                          <td class="right num"
-                            >{holding.current_price != null ? num(holding.current_price) : "—"}</td
-                          >
+                          <td class="right num">
+                            {holding.entry_price != null ? num(holding.entry_price) : "—"}
+                          </td>
+                          <td class="right num">
+                            {holding.current_price != null ? num(holding.current_price) : "—"}
+                          </td>
                           <td class="right num {pctPointsSignClass(positionReturn, 2)}">
                             {positionReturn != null ? pctPoints(positionReturn, 2) : "—"}
                           </td>
@@ -1740,18 +1756,19 @@
                             .map((position) => `${position.symbol} ${pctPoints(position.weight_pct, 1)}`)
                             .join(", ")}
                           {#if signal.reference_weight_pct > 0}
-                            <span
-                              >{signal.positions.length ? " · " : ""}{referenceLabel(rebuiltDetail.direction)}
-                              {pctPoints(signal.reference_weight_pct, 1)}</span
-                            >
+                            <span>
+                              {signal.positions.length ? " · " : ""}{referenceLabel(rebuiltDetail.direction)}
+                              {pctPoints(signal.reference_weight_pct, 1)}
+                            </span>
                           {/if}
                         </td>
                         <td class="right actions">
                           {#if !signal.locked}
                             <button class="btn small" onclick={() => (editingSignal = signal)}>Edit</button>
                           {/if}
-                          <button class="btn small danger" onclick={() => deleteSignal(signal)}>Delete</button
-                          >
+                          <button class="btn small danger" onclick={() => deleteSignal(signal)}>
+                            Delete
+                          </button>
                         </td>
                       </tr>
                     {:else}
@@ -1834,8 +1851,9 @@
               <label for="new-execution">Execution price</label><select
                 id="new-execution"
                 bind:value={newExecutionBoundary}
-                ><option value="close">Market close</option><option value="open">Market open</option></select
               >
+                <option value="close">Market close</option><option value="open">Market open</option>
+              </select>
               <p class="muted hint">Timing locks permanently after the first decision.</p>
             </div>
             <div class="grid-2">
@@ -1925,18 +1943,20 @@
                   <label for={`edit-version-${portfolio.id}`}>Arena version</label><select
                     id={`edit-version-${portfolio.id}`}
                     bind:value={editPortfolio.version_id}
-                    >{#each versions as version (version.id)}<option value={version.id}>{version.name}</option
-                      >{/each}</select
                   >
+                    {#each versions as version (version.id)}<option value={version.id}>
+                        {version.name}
+                      </option>{/each}
+                  </select>
                 </div>
                 <div class="field">
                   <label for={`edit-execution-${portfolio.id}`}>Execution price</label><select
                     id={`edit-execution-${portfolio.id}`}
                     bind:value={editPortfolio.execution_boundary}
                     disabled={!portfolio.timing_editable}
-                    ><option value="close">Market close</option><option value="open">Market open</option
-                    ></select
                   >
+                    <option value="close">Market close</option><option value="open">Market open</option>
+                  </select>
                   <p class="muted hint">
                     {portfolio.execution_locked
                       ? "Timing is permanently locked after the first decision."
@@ -2014,14 +2034,17 @@
                     class="btn primary"
                     type="submit"
                     disabled={editPortfolio.prompt_id === null || savingPortfolio}
-                    >{savingPortfolio ? "Saving…" : "Save"}</button
                   >
+                    {savingPortfolio ? "Saving…" : "Save"}
+                  </button>
                   <button
                     class="btn"
                     type="button"
                     disabled={savingPortfolio}
-                    onclick={() => (editPortfolio = null)}>Cancel</button
+                    onclick={() => (editPortfolio = null)}
                   >
+                    Cancel
+                  </button>
                 </div>
               </form>
             {:else}
@@ -2065,7 +2088,7 @@
               <input id="nm-notes" type="text" bind:value={newModelNotes} />
             </div>
             {#each harnesses as harness (harness.id)}
-              {@const capability = newModelCapabilities.find((item) => item.harness === harness.id)}
+              {const capability = $derived(newModelCapabilities.find((item) => item.harness === harness.id))}
               <fieldset class="capability">
                 <label class="toggle-label">
                   <input
@@ -2118,9 +2141,9 @@
                       </p>
                     </div>
                   {:else}
-                    <span class="field-label"
-                      >Supported reasoning efforts for this model on {harness.name}</span
-                    >
+                    <span class="field-label">
+                      Supported reasoning efforts for this model on {harness.name}
+                    </span>
                     <div class="check-group">
                       {#each harness.reasoning_efforts as effort (effort.id)}
                         <label>
@@ -2158,7 +2181,9 @@
                   <input id="em-notes-{model.id}" type="text" bind:value={editModel.notes} />
                 </div>
                 {#each harnesses as harness (harness.id)}
-                  {@const capability = editModel.capabilities.find((item) => item.harness === harness.id)}
+                  {const capability = $derived(
+                    editModel.capabilities.find((item) => item.harness === harness.id),
+                  )}
                   <fieldset class="capability">
                     <label class="toggle-label">
                       <input
@@ -2215,9 +2240,9 @@
                           </p>
                         </div>
                       {:else}
-                        <span class="field-label"
-                          >Supported reasoning efforts for this model on {harness.name}</span
-                        >
+                        <span class="field-label">
+                          Supported reasoning efforts for this model on {harness.name}
+                        </span>
                         <div class="check-group">
                           {#each harness.reasoning_efforts as effort (effort.id)}
                             <label>
@@ -2274,8 +2299,10 @@
                           ...capability,
                           reasoning_efforts: [...capability.reasoning_efforts],
                         })),
-                      })}>Edit</button
+                      })}
                   >
+                    Edit
+                  </button>
                   <button
                     class="btn small danger"
                     onclick={() => deleteModel(model)}
@@ -2319,9 +2346,9 @@
             </div>
             {#if newAgentCapability?.reasoning_efforts.length}
               <div class="field">
-                <label for="na-reasoning"
-                  >{usesCustomVariants(newAgentHarness) ? "Variant" : "Reasoning effort"}</label
-                >
+                <label for="na-reasoning">
+                  {usesCustomVariants(newAgentHarness) ? "Variant" : "Reasoning effort"}
+                </label>
                 <select id="na-reasoning" bind:value={newAgentReasoningEffort} required>
                   {#each newAgentCapability.reasoning_efforts as effort (effort)}
                     <option value={effort}>{effort}</option>
@@ -2364,9 +2391,9 @@
                 </div>
                 {#if editAgentCapability?.reasoning_efforts.length}
                   <div class="field">
-                    <label for="ea-reasoning-{agent.id}"
-                      >{usesCustomVariants(editAgent.harness) ? "Variant" : "Reasoning effort"}</label
-                    >
+                    <label for="ea-reasoning-{agent.id}">
+                      {usesCustomVariants(editAgent.harness) ? "Variant" : "Reasoning effort"}
+                    </label>
                     <select id="ea-reasoning-{agent.id}" bind:value={editAgent.reasoning_effort} required>
                       {#each editAgentCapability.reasoning_efforts as effort (effort)}
                         <option value={effort}>{effort}</option>
@@ -2404,8 +2431,10 @@
                         harness: agent.harness?.id ?? "",
                         reasoning_effort: agent.reasoning_effort ?? "",
                         notes: agent.notes,
-                      })}>Edit</button
+                      })}
                   >
+                    Edit
+                  </button>
 
                   <button
                     class="btn small danger"
@@ -2622,8 +2651,10 @@
                         editPrompt.managed_short_text,
                         editPrompt.rebuilt_long_text,
                         editPrompt.rebuilt_short_text,
-                      )}>Save</button
+                      )}
                   >
+                    Save
+                  </button>
                   <button class="btn" type="button" onclick={() => (editPrompt = null)}>Cancel</button>
                 </div>
               </form>
@@ -2672,8 +2703,10 @@
                     class="btn small danger"
                     onclick={() => deletePrompt(prompt)}
                     disabled={!prompt.can_delete}
-                    title={prompt.delete_blocker ?? ""}>Delete</button
+                    title={prompt.delete_blocker ?? ""}
                   >
+                    Delete
+                  </button>
                   <button
                     class="btn small"
                     aria-expanded={historyPromptId === prompt.id}
