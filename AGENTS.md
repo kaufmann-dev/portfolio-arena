@@ -25,6 +25,11 @@ Portfolio Arena: a FastAPI + SQLAlchemy backend (`backend/`, PostgreSQL) serving
   turn `stale` after 10 minutes of lag; missing ticker prices use the last earlier observation
   provisionally (never a future print; SPY and unpriced tickers cannot be estimated). Accepted
   Massive ticker types are `CS`, `ADRC`, and `ETF` with cumulative dividend adjustment factors.
+- Valuation requests read cached prices only. `backend/app/services/market_refresh.py` alone downloads
+  prices, in the background through Massive's grouped all-market requests; per-ticker requests are
+  a bounded fallback, because one per symbol runs into rate limits and delays the new close.
+- `mcp_massive` is not on PyPI. Pin it in `requirements.txt` to a commit on `codeload.github.com`,
+  not to a tag archive, and without a checksum, since GitHub may compress the archive differently.
 - API routers: `backend/app/api/public.py` (read-only, no auth, rate-limited),
   `backend/app/api/admin.py` (writes, guarded by `Depends(require_admin)`), `auth.py`,
   `oauth.py` (MCP consent and connected apps, browser-admin-session only). Response shaping is shared in
