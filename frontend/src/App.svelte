@@ -288,7 +288,7 @@
     left: 0;
     z-index: 100;
     padding: 10px 14px;
-    border: 1px solid var(--accent);
+    border: 1px solid var(--accent-ink);
     background: var(--bg-base);
     color: var(--text-primary);
     transform: translateY(-120%);
@@ -344,7 +344,7 @@
   .brand-mark {
     flex: 0 0 auto;
     display: inline-flex;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
 
   .brand-name {
@@ -580,7 +580,7 @@
   }
 
   .mobile-nav-links a.active {
-    border-bottom-color: var(--accent);
+    border-bottom-color: var(--accent-ink);
   }
 
   .mobile-session {
@@ -649,7 +649,7 @@
     }
 
     .desktop-nav a.active {
-      border-bottom-color: var(--accent);
+      border-bottom-color: var(--accent-ink);
       color: var(--text-primary);
     }
 

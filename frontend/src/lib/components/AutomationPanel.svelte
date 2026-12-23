@@ -963,8 +963,8 @@
   }
 
   .weekday.selected {
-    color: var(--accent);
-    border-color: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent-ink);
     background: var(--accent-bg);
   }
 
@@ -1035,7 +1035,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--accent);
+    color: var(--accent-ink);
     font-size: 12px;
   }
 

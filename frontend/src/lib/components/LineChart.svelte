@@ -21,7 +21,7 @@
 
   const { series, markers = [], height = 320, ariaLabel = "Performance chart" }: Props = $props();
 
-  const PALETTE = ["var(--accent)", "var(--warn)", "var(--pos)", "#c4a7ff", "#67e8f9", "var(--neg)"];
+  const PALETTE = ["var(--accent-ink)", "var(--warn)", "var(--pos)", "#c4a7ff", "#67e8f9", "var(--neg)"];
 
   const PAD = { top: 14, right: 12, bottom: 30, left: 48 };
   let width = $state(720);

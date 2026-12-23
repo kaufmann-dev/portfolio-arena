@@ -26,9 +26,12 @@
   --text-inverse: #050505;
   --on-danger: #080808;
 
-  --accent: #8ab4ff;
-  --accent-strong: #b2ceff;
-  --accent-bg: rgba(138, 180, 255, 0.1);
+  /* The blue accent of the design-system skill. --accent is a fill with --text-inverse on it, --accent-strong
+     that fill when hovered, and --accent-ink the accent as text, icon, or line. */
+  --accent: #2191ff;
+  --accent-strong: #5cb8ff;
+  --accent-ink: #4da1fe;
+  --accent-bg: rgba(33, 145, 255, 0.1);
   --pos: #34d399;
   --neg: #fb7185;
   --warn: #fbbf24;
@@ -66,9 +69,10 @@
   --text-inverse: #fff;
   --on-danger: #fff;
 
-  --accent: #245da8;
-  --accent-strong: #16457f;
-  --accent-bg: rgba(36, 93, 168, 0.08);
+  --accent: #0376d9;
+  --accent-strong: #004eb6;
+  --accent-ink: #0263b7;
+  --accent-bg: rgba(3, 118, 217, 0.08);
   --pos: #087f5b;
   --neg: #be294d;
   --warn: #8c5d00;
@@ -108,7 +112,7 @@ a {
 }
 
 a:hover {
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration-color: currentColor;
 }
 
@@ -136,7 +140,7 @@ textarea,
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 3px;
 }
 
@@ -473,8 +477,8 @@ input:focus,
 select:focus,
 textarea:focus {
   background: var(--bg-raised);
-  border-color: var(--accent);
-  outline: 1px solid var(--accent);
+  border-color: var(--accent-ink);
+  outline: 1px solid var(--accent-ink);
   outline-offset: -1px;
 }
 
@@ -528,7 +532,7 @@ fieldset {
 }
 
 .badge.accent {
-  color: var(--accent);
+  color: var(--accent-ink);
   background: var(--accent-bg);
   border-color: color-mix(in srgb, var(--accent) 70%, var(--border-strong));
 }
@@ -688,7 +692,7 @@ th.sortable {
   width: 16px;
   height: 16px;
   border: 2px solid var(--border-strong);
-  border-top-color: var(--accent);
+  border-top-color: var(--accent-ink);
   animation: spin 700ms linear infinite;
 }
 
@@ -975,7 +979,7 @@ th.sortable {
 
 .tab-trigger[data-state="active"] {
   color: var(--text-primary);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--accent-ink);
 }
 
 .tab-trigger:focus-visible {
@@ -1206,7 +1210,7 @@ th.sortable {
   }
 
   .arena-rankings .rank {
-    color: var(--accent);
+    color: var(--accent-ink);
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 750;

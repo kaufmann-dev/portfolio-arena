@@ -597,7 +597,7 @@
     max-width: 780px;
     margin-top: 10px;
     padding: 10px;
-    border-left: 2px solid var(--accent);
+    border-left: 2px solid var(--accent-ink);
     background: var(--accent-bg);
     color: var(--text-secondary);
     font-size: 12px;
